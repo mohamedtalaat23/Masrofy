@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reports · Masrofy</title>
+<script>
+// Apply the saved preference before painting the page.
+try {
+    if (localStorage.getItem('masrofy.theme') === 'dark') document.documentElement.dataset.bsTheme='dark';
+} catch {}
+</script>
+<link href="assets/bootstrap.min.css" rel="stylesheet">
+<link href="assets/icons.css" rel="stylesheet">
+<link href="assets/site.css?v=2" rel="stylesheet">
+<link href="assets/mark.svg" rel="icon">
+<script src="assets/site.js?v=2" defer=""></script>
+</head>
+<body>
+<header><div class="wrap top">
+<a class="brand" href="index.html"><img src="assets/mark.svg" alt="">Masrofy</a>
+<nav aria-label="Main">
+<a href="index.html"><i class="bi bi-grid"></i>Overview</a>
+<a href="transactions.html"><i class="bi bi-arrow-left-right"></i>Transactions</a>
+<a href="plan.html"><i class="bi bi-calendar3"></i>Plan</a>
+<a href="goals.html"><i class="bi bi-bullseye"></i>Goals</a>
+<a href="reports.html" aria-current="page"><i class="bi bi-bar-chart"></i>Reports</a>
+</nav>
+<div class="account">
+<button type="button" class="theme-toggle" aria-label="Dark mode" aria-pressed="false" title="Switch to dark mode">
+    <i class="bi bi-moon-stars" aria-hidden="true"></i>
+    <i class="bi bi-sun" aria-hidden="true"></i>
+</button>
+
+</div>
+</div></header>
+<main class="wrap">
+<div class="heading"><div><p class="eyebrow"><span class="demo">Preview</span> Tuesday, 22 December 2026</p>
+<h1>Monthly report</h1></div>
+<div class="actions">
+</div></div>
+<div class="grid2">
+<section class="panel"><h2>Expenses by category</h2>
+<p class="muted mt-2">Share of 1,000 EGP spent</p>
+<div class="goal"><div class="between"><b>Food</b><span>345 EGP</span></div>
+<div class="track"><div style="width:34.5%"></div></div></div>
+<div class="goal"><div class="between"><b>Books</b><span>310 EGP</span></div>
+<div class="track"><div style="width:31%"></div></div></div>
+<div class="goal"><div class="between"><b>Shopping</b><span>185 EGP</span></div>
+<div class="track"><div style="width:18.5%"></div></div></div>
+<div class="goal"><div class="between"><b>Entertainment</b><span>160 EGP</span></div>
+<div class="track"><div style="width:16%"></div></div></div>
+</section>
+<section class="panel"><h2>Budget breakdown</h2>
+<div class="line">Opening cash<b>2,000 EGP</b></div><div class="line">Income<b>500 EGP</b></div><div class="line">Expenses<b>-1,000 EGP</b></div><div class="line">Savings<b>0 EGP</b></div><div class="line">Monthly balance<b>1,500 EGP</b></div><div class="line">Reserve remaining<b>-300 EGP</b></div><div class="line">Available to spend<b>1,200 EGP</b></div></section></div>
+<section class="panel mt-4"><h2>Expense details</h2>
+<div class="table-responsive"><table class="table align-middle mt-3"><thead><tr><th>Date</th><th>Category</th><th>Description</th><th class="text-end">EGP</th></tr></thead><tbody>
+<tr><td>2026-12-21</td><td>Food</td><td>Campus lunch</td><td class="text-end">85</td></tr><tr><td>2026-12-19</td><td>Entertainment</td><td>Movie night</td><td class="text-end">160</td></tr><tr><td>2026-12-17</td><td>Shopping</td><td>Study supplies</td><td class="text-end">185</td></tr><tr><td>2026-12-12</td><td>Food</td><td>Groceries</td><td class="text-end">260</td></tr><tr><td>2026-12-06</td><td>Books</td><td>Course books</td><td class="text-end">310</td></tr></tbody></table></div></section>
+<footer class="muted mt-4 text-center">Interactive preview with fictional data. Explore the pages and try the calculator. Sign-in and saving require the full Laravel app.</footer></main>
+
+</body></html>

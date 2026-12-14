@@ -1,0 +1,11 @@
+/Pitch/
+/Reports/
+/README.md
+/App/.env*
+!/App/.env.example
+/App/vendor/
+/App/storage/**
+!/App/storage/**/
+!/App/storage/**/.gitignore
+/App/bootstrap/cache/*
+!/App/bootstrap/cache/.gitignore

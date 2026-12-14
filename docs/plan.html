@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Monthly plan · Masrofy</title>
+<script>
+// Apply the saved preference before painting the page.
+try {
+    if (localStorage.getItem('masrofy.theme') === 'dark') document.documentElement.dataset.bsTheme='dark';
+} catch {}
+</script>
+<link href="assets/bootstrap.min.css" rel="stylesheet">
+<link href="assets/icons.css" rel="stylesheet">
+<link href="assets/site.css?v=2" rel="stylesheet">
+<link href="assets/mark.svg" rel="icon">
+<script src="assets/site.js?v=2" defer=""></script>
+</head>
+<body>
+<header><div class="wrap top">
+<a class="brand" href="index.html"><img src="assets/mark.svg" alt="">Masrofy</a>
+<nav aria-label="Main">
+<a href="index.html"><i class="bi bi-grid"></i>Overview</a>
+<a href="transactions.html"><i class="bi bi-arrow-left-right"></i>Transactions</a>
+<a href="plan.html" aria-current="page"><i class="bi bi-calendar3"></i>Plan</a>
+<a href="goals.html"><i class="bi bi-bullseye"></i>Goals</a>
+<a href="reports.html"><i class="bi bi-bar-chart"></i>Reports</a>
+</nav>
+<div class="account">
+<button type="button" class="theme-toggle" aria-label="Dark mode" aria-pressed="false" title="Switch to dark mode">
+    <i class="bi bi-moon-stars" aria-hidden="true"></i>
+    <i class="bi bi-sun" aria-hidden="true"></i>
+</button>
+
+</div>
+</div></header>
+<main class="wrap">
+<div class="heading"><div><p class="eyebrow"><span class="demo">Preview</span> Tuesday, 22 December 2026</p>
+<h1>Monthly plan</h1></div>
+<div class="actions"></div></div>
+<div class="grid2">
+<section class="panel"><h2>December 2026</h2>
+<form class="stack mt-4" method="post">
+<label>Starting cash (EGP)<input type="number" required="" step=".01" name="opening" value="2000.00" min="0" max="99999999.99" disabled=""></label>
+<p class="hint">Include unspent cash carried over. Exclude previous savings and any income recorded separately.</p>
+<label>Reserve for essentials (EGP)<input type="number" name="reserve" value="300.00" required="" min="0" step=".01" max="99999999.99" disabled=""></label>
+<label>Reserve name<input name="label" placeholder="e.g. Campus transport" maxlength="40" value="Campus transport" disabled=""></label>
+
+</form></section>
+<section class="panel"><i class="disc bi bi-calendar3 mb-3"></i><h2>How the reserve works</h2>
+<p class="muted mt-3">Set aside money for one essential cost. Mark a matching expense as paid from the reserve. Your balance and the reserve fall together, so you never deduct it twice.</p>
+<div class="line"><span>Campus transport remaining</span><b>300 EGP</b></div>
+<div class="line"><span>Saved this month</span><b>0 EGP</b></div>
+<div class="line"><span>Available to spend</span><b>1,200 EGP</b></div>
+</section></div>
+<footer class="muted mt-4 text-center">Interactive preview with fictional data. Explore the pages and try the calculator. Sign-in and saving require the full Laravel app.</footer></main>
+
+</body></html>

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>@yield('title','My budget') · Masrofy</title>
+<script>
+// Apply the saved preference before painting the page.
+try {
+    if (localStorage.getItem('masrofy.theme') === 'dark') document.documentElement.dataset.bsTheme='dark';
+} catch {}
+</script>
+<link href="/assets/bootstrap.min.css" rel="stylesheet">
+<link href="/assets/icons.css" rel="stylesheet">
+<link href="/assets/site.css?v=2" rel="stylesheet">
+<link href="/assets/mark.svg" rel="icon">
+<script src="/assets/site.js?v=2" defer></script>
+</head>
+<body>
+@auth
+<header><div class="wrap top">
+<a class="brand" href="/"><img src="/assets/mark.svg" alt="">Masrofy</a>
+<nav aria-label="Main">
+@foreach(['dashboard'=>['grid','Overview'],'transactions'=>['arrow-left-right','Transactions'],'plan'=>['calendar3','Plan'],'goals'=>['bullseye','Goals'],'reports'=>['bar-chart','Reports']] as $key=>[$icon,$title])
+<a href="/{{ $key==='dashboard'?'':$key }}" @if($key===$page || ($page==='entry'&&$key==='transactions')) aria-current="page" @endif><i class="bi bi-{{ $icon }}"></i>{{ $title }}</a>
+@endforeach
+</nav>
+<div class="account">
+@include('theme')
+<form action="/logout" method="post" class="account">@csrf
+<span class="avatar" title="{{ auth()->user()->name }}">{{ mb_strtoupper(mb_substr(auth()->user()->name,0,1)) }}</span>
+<button class="plain" title="Sign out" aria-label="Sign out"><i class="bi bi-box-arrow-right"></i></button></form>
+</div>
+</div></header>
+<main class="wrap">
+<div class="heading"><div><p class="eyebrow">@if(session('demoDay'))<span class="demo">Demo</span>@endif {{ $today->format('l, j F Y') }}</p>
+<h1>@yield('heading')</h1></div>
+<div class="actions">@yield('actions')</div></div>
+@if(session('ok'))<div class="alert alert-success" role="status">{{ session('ok') }}</div>@endif
+@include('errors')
+@yield('content')
+</main>
+@else
+<div class="guest-theme">@include('theme')</div>
+@yield('guest')
+@endauth
+</body></html>
