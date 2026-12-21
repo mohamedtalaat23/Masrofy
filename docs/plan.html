@@ -10,11 +10,13 @@ try {
 </script>
 <link href="assets/bootstrap.min.css" rel="stylesheet">
 <link href="assets/icons.css" rel="stylesheet">
-<link href="assets/site.css?v=2" rel="stylesheet">
+<link href="assets/site.css?v=7" rel="stylesheet">
+<style>.brand,nav a,.guide a,.between a{min-width:44px;min-height:44px;align-content:center}</style>
 <link href="assets/mark.svg" rel="icon">
-<script src="assets/site.js?v=2" defer=""></script>
+<script src="assets/site.js?v=7" defer></script>
 </head>
 <body>
+<a class="skip" href="#main">Skip to content</a>
 <header><div class="wrap top">
 <a class="brand" href="index.html"><img src="assets/mark.svg" alt="">Masrofy</a>
 <nav aria-label="Main">
@@ -29,28 +31,32 @@ try {
     <i class="bi bi-moon-stars" aria-hidden="true"></i>
     <i class="bi bi-sun" aria-hidden="true"></i>
 </button>
-
 </div>
 </div></header>
-<main class="wrap">
+<main class="wrap" id="main" tabindex="-1">
 <div class="heading"><div><p class="eyebrow"><span class="demo">Preview</span> Tuesday, 22 December 2026</p>
 <h1>Monthly plan</h1></div>
-<div class="actions"></div></div>
+</div>
 <div class="grid2">
 <section class="panel"><h2>December 2026</h2>
-<form class="stack mt-4" method="post">
-<label>Starting cash (EGP)<input type="number" required="" step=".01" name="opening" value="2000.00" min="0" max="99999999.99" disabled=""></label>
-<p class="hint">Include unspent cash carried over. Exclude previous savings and any income recorded separately.</p>
-<label>Reserve for essentials (EGP)<input type="number" name="reserve" value="300.00" required="" min="0" step=".01" max="99999999.99" disabled=""></label>
-<label>Reserve name<input name="label" placeholder="e.g. Campus transport" maxlength="40" value="Campus transport" disabled=""></label>
-
-</form></section>
+<div class="stack mt-4">
+<label>Starting cash (EGP)<input type="number" step=".01" name="opening" aria-describedby="opening-hint" value="2000.00" min="0" max="99999999.99" readonly></label>
+<p class="hint" id="opening-hint">Include unspent cash carried over. Exclude previous savings and any income recorded separately.</p>
+<label>Reserve for essentials (EGP)<input type="number" name="reserve" value="300.00" min="0" step=".01" max="99999999.99" readonly></label>
+<label>Reserve name<input name="label" placeholder="e.g. Campus transport" maxlength="40" value="Campus transport" readonly></label>
+<p class="muted">Saving or updating your monthly plan requires the full Laravel app.</p>
+</div></section>
 <section class="panel"><i class="disc bi bi-calendar3 mb-3"></i><h2>How the reserve works</h2>
-<p class="muted mt-3">Set aside money for one essential cost. Mark a matching expense as paid from the reserve. Your balance and the reserve fall together, so you never deduct it twice.</p>
+<p class="muted mt-3">Choosing Transport alone does not spend the reserve. In the full app, check <strong>Use Campus transport reserve</strong> on an expense. Your balance and reserve fall together, so you never deduct the same amount twice.</p>
+<p class="muted mt-2">Any amount above the remaining reserve reduces your available spending money. Once the reserve is used up, the full expense counts against that money, even if you check the box.</p>
 <div class="line"><span>Campus transport remaining</span><b>300 EGP</b></div>
 <div class="line"><span>Saved this month</span><b>0 EGP</b></div>
 <div class="line"><span>Available to spend</span><b>1,200 EGP</b></div>
 </section></div>
-<footer class="muted mt-4 text-center">Interactive preview with fictional data. Explore the pages and try the calculator. Sign-in and saving require the full Laravel app.</footer></main>
+<footer class="panel mt-4 d-print-none">
+<p><strong>Read-only preview</strong> · Explore Nour Hassan’s fictional budget. You can switch themes, try the calculator, search transaction notes, filter by category and print the report.</p>
+<p class="muted mt-2">Use the full Laravel app to sign in, save, edit or delete data, record purchases, archive or restore goals, export CSV or switch report months.</p>
+</footer>
+</main>
 
 </body></html>

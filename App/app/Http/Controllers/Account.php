@@ -15,7 +15,7 @@ class Account {
     }
     public function register(Request $r){
         $d=$r->validate(['name'=>'required|string|max:60','email'=>'required|email|max:255|unique:users',
-            'password'=>'required|string|min:8|max:72|confirmed']);
+            'password'=>'required|string|min:8|max:72','password_confirmation'=>'required|string|same:password']);
         $d['password']=Hash::make($d['password']);
         Auth::login(User::create($d));
         $r->session()->regenerate();

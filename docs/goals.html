@@ -10,11 +10,13 @@ try {
 </script>
 <link href="assets/bootstrap.min.css" rel="stylesheet">
 <link href="assets/icons.css" rel="stylesheet">
-<link href="assets/site.css?v=2" rel="stylesheet">
+<link href="assets/site.css?v=7" rel="stylesheet">
+<style>.brand,nav a,.guide a,.between a{min-width:44px;min-height:44px;align-content:center}</style>
 <link href="assets/mark.svg" rel="icon">
-<script src="assets/site.js?v=2" defer=""></script>
+<script src="assets/site.js?v=7" defer></script>
 </head>
 <body>
+<a class="skip" href="#main">Skip to content</a>
 <header><div class="wrap top">
 <a class="brand" href="index.html"><img src="assets/mark.svg" alt="">Masrofy</a>
 <nav aria-label="Main">
@@ -29,43 +31,46 @@ try {
     <i class="bi bi-moon-stars" aria-hidden="true"></i>
     <i class="bi bi-sun" aria-hidden="true"></i>
 </button>
-
 </div>
 </div></header>
-<main class="wrap">
+<main class="wrap" id="main" tabindex="-1">
 <div class="heading"><div><p class="eyebrow"><span class="demo">Preview</span> Tuesday, 22 December 2026</p>
 <h1>Savings goals</h1></div>
-<div class="actions">
-
-</div></div>
+</div>
 <div class="grid2">
 <div class="stack">
 <section class="panel goalpanel">
 <div class="goal">
-<div class="between"><b><i class="bi bi-laptop"></i> New laptop</b><strong>20%</strong></div>
+<div class="between goal-title"><b><i class="bi bi-laptop"></i> <span>New laptop</span></b><strong>20%</strong></div>
 <div class="track"><div style="width:20%"></div></div>
 <div class="between sub"><span>1,000 of 5,000 EGP</span><span>4,000 left</span></div>
 </div>
-
 <details class="mt-3"><summary>Contribution history (1)</summary>
 <div class="line"><span>28 Nov 2026</span><b>1,000 EGP</b></div>
 </details></section>
 <section class="panel goalpanel">
 <div class="goal">
-<div class="between"><b><i class="bi bi-airplane"></i> Summer trip</b><strong>60%</strong></div>
+<div class="between goal-title"><b><i class="bi bi-airplane"></i> <span>Summer trip</span></b><strong>60%</strong></div>
 <div class="track"><div style="width:60%"></div></div>
 <div class="between sub"><span>2,400 of 4,000 EGP</span><span>1,600 left</span></div>
 </div>
-
 <details class="mt-3"><summary>Contribution history (1)</summary>
 <div class="line"><span>28 Nov 2026</span><b>2,400 EGP</b></div>
 </details></section>
 </div>
 <div class="stack">
 <div class="panel tint"><h2>Available to save</h2><strong class="big">1,200 <small>EGP</small></strong>
-<p>Every contribution reduces this month's available money. Your daily guide is 120 EGP.</p></div>
-
+<p>Nour saved 3,400 EGP in November and 0 EGP in December. Each new contribution reduces this month’s available money. Your daily guide is 120 EGP.</p></div>
+<section class="panel">
+<h2>Managing goals in the full app</h2>
+<p class="muted mt-3">Use the full Laravel app to create goals and save contributions. To correct a contribution from this month, open its history and choose <strong>Correct</strong>. Only the difference changes your available money.</p>
+<p class="muted mt-3">At 100%, choose <strong>Archive goal</strong>. Archived history is read-only and monthly totals stay the same. In Archive, choose <strong>Restore goal</strong> to put it back on the dashboard or correct a current-month contribution.</p>
+</section>
 </div></div>
-<footer class="muted mt-4 text-center">Interactive preview with fictional data. Explore the pages and try the calculator. Sign-in and saving require the full Laravel app.</footer></main>
+<footer class="panel mt-4 d-print-none">
+<p><strong>Read-only preview</strong> · Explore Nour Hassan’s fictional budget. You can switch themes, try the calculator, search transaction notes, filter by category and print the report.</p>
+<p class="muted mt-2">Use the full Laravel app to sign in, save, edit or delete data, record purchases, archive or restore goals, export CSV or switch report months.</p>
+</footer>
+</main>
 
 </body></html>

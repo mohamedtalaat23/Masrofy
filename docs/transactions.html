@@ -10,11 +10,13 @@ try {
 </script>
 <link href="assets/bootstrap.min.css" rel="stylesheet">
 <link href="assets/icons.css" rel="stylesheet">
-<link href="assets/site.css?v=2" rel="stylesheet">
+<link href="assets/site.css?v=7" rel="stylesheet">
+<style>.brand,nav a,.guide a,.between a{min-width:44px;min-height:44px;align-content:center}</style>
 <link href="assets/mark.svg" rel="icon">
-<script src="assets/site.js?v=2" defer=""></script>
+<script src="assets/site.js?v=7" defer></script>
 </head>
 <body>
+<a class="skip" href="#main">Skip to content</a>
 <header><div class="wrap top">
 <a class="brand" href="index.html"><img src="assets/mark.svg" alt="">Masrofy</a>
 <nav aria-label="Main">
@@ -29,56 +31,78 @@ try {
     <i class="bi bi-moon-stars" aria-hidden="true"></i>
     <i class="bi bi-sun" aria-hidden="true"></i>
 </button>
-
 </div>
 </div></header>
-<main class="wrap">
+<main class="wrap" id="main" tabindex="-1">
 <div class="heading"><div><p class="eyebrow"><span class="demo">Preview</span> Tuesday, 22 December 2026</p>
 <h1>Transactions</h1></div>
-<div class="actions"></div></div>
-<section class="panel">
-<div class="between"><h2>December 2026</h2>
+</div>
+<section class="panel" id="transactions">
+<div class="transaction-tools">
+<h2>December 2026</h2>
+<div class="note-search">
+<label for="note-search">Search notes</label>
+<input id="note-search" type="search" placeholder="e.g. Campus lunch" autocomplete="off">
+<button type="button" class="plain" id="clear-search" aria-label="Clear search" hidden><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+</div>
+<div>
+<label for="filter">Category</label>
 <select aria-label="Filter by category" id="filter"><option value="">All categories</option><option value="7">Allowance</option><option value="3">Books</option><option value="4">Entertainment</option><option value="1">Food</option><option value="9">Gift</option><option value="6">Other</option><option value="8">Part-time work</option><option value="5">Shopping</option><option value="2">Transport</option></select></div>
+</div>
+<p class="muted" id="match-count" role="status" aria-live="polite"></p>
 <div class="rows">
-<div class="item" data-category="1">
+<div class="item" data-category="1" data-note="Campus lunch">
 <i class="disc bi bi-cup-hot"></i>
 <div class="flex-grow-1"><b>Campus lunch</b>
 <small>Food · 21 Dec</small></div>
-<b class="">−85 EGP</b>
+<div class="amount"><b>−85 EGP</b></div>
 </div>
-<div class="item" data-category="4">
+<div class="item" data-category="4" data-note="Movie night">
 <i class="disc bi bi-film"></i>
 <div class="flex-grow-1"><b>Movie night</b>
 <small>Entertainment · 19 Dec</small></div>
-<b class="">−160 EGP</b>
+<div class="amount"><b>−160 EGP</b></div>
 </div>
-<div class="item" data-category="5">
+<div class="item" data-category="5" data-note="Study supplies">
 <i class="disc bi bi-bag"></i>
 <div class="flex-grow-1"><b>Study supplies</b>
 <small>Shopping · 17 Dec</small></div>
-<b class="">−185 EGP</b>
+<div class="amount"><b>−185 EGP</b></div>
 </div>
-<div class="item" data-category="1">
+<div class="item" data-category="1" data-note="Groceries">
 <i class="disc bi bi-cup-hot"></i>
 <div class="flex-grow-1"><b>Groceries</b>
 <small>Food · 12 Dec</small></div>
-<b class="">−260 EGP</b>
+<div class="amount"><b>−260 EGP</b></div>
 </div>
-<div class="item" data-category="3">
+<div class="item" data-category="3" data-note="Course books">
 <i class="disc bi bi-book"></i>
 <div class="flex-grow-1"><b>Course books</b>
 <small>Books · 6 Dec</small></div>
-<b class="">−310 EGP</b>
+<div class="amount"><b>−310 EGP</b></div>
 </div>
-<div class="item" data-category="7">
+<div class="item" data-category="7" data-note="Monthly allowance">
 <i class="disc bi bi-wallet2"></i>
 <div class="flex-grow-1"><b>Monthly allowance</b>
 <small>Allowance · 1 Dec</small></div>
-<b class="positive">+500 EGP</b>
+<div class="amount"><b class="positive">+500 EGP</b></div>
 </div>
 </div>
-<p id="none" hidden="" class="empty">No entries in that category.</p>
+<div id="none" hidden class="empty">
+<p>No entries match your filters.</p>
+<button type="button" class="secondary mt-2" id="clear-filter">Clear filter</button>
+</div>
 </section>
-<footer class="muted mt-4 text-center">Interactive preview with fictional data. Explore the pages and try the calculator. Sign-in and saving require the full Laravel app.</footer></main>
+<section class="panel mt-4">
+<h2>How to spot a reserve expense</h2>
+<p class="muted mt-2">In the full Laravel app, check <strong>Use Campus transport reserve</strong> when entering an expense. Choosing Transport alone won’t use the reserve.</p>
+<p class="mt-2">Example label <span class="demo">Transport · 21 Dec · Reserve</span></p>
+<p class="muted mt-2">None of these six entries uses the reserve. Adding, editing or deleting transactions requires the full app.</p>
+</section>
+<footer class="panel mt-4 d-print-none">
+<p><strong>Read-only preview</strong> · Explore Nour Hassan’s fictional budget. You can switch themes, try the calculator, search transaction notes, filter by category and print the report.</p>
+<p class="muted mt-2">Use the full Laravel app to sign in, save, edit or delete data, record purchases, archive or restore goals, export CSV or switch report months.</p>
+</footer>
+</main>
 
 </body></html>

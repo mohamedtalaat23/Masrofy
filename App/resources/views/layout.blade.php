@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" @if(($page??null)==='reports') class="report-page" @endif>
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>@yield('title','My budget') · Masrofy</title>
@@ -11,11 +11,12 @@ try {
 </script>
 <link href="/assets/bootstrap.min.css" rel="stylesheet">
 <link href="/assets/icons.css" rel="stylesheet">
-<link href="/assets/site.css?v=2" rel="stylesheet">
+<link href="/assets/site.css?v=7" rel="stylesheet">
 <link href="/assets/mark.svg" rel="icon">
-<script src="/assets/site.js?v=2" defer></script>
+<script src="/assets/site.js?v=7" defer></script>
 </head>
 <body>
+<a class="skip" href="#main">Skip to content</a>
 @auth
 <header><div class="wrap top">
 <a class="brand" href="/"><img src="/assets/mark.svg" alt="">Masrofy</a>
@@ -31,12 +32,14 @@ try {
 <button class="plain" title="Sign out" aria-label="Sign out"><i class="bi bi-box-arrow-right"></i></button></form>
 </div>
 </div></header>
-<main class="wrap">
+<main class="wrap" id="main" tabindex="-1">
 <div class="heading"><div><p class="eyebrow">@if(session('demoDay'))<span class="demo">Demo</span>@endif {{ $today->format('l, j F Y') }}</p>
 <h1>@yield('heading')</h1></div>
 <div class="actions">@yield('actions')</div></div>
 @if(session('ok'))<div class="alert alert-success" role="status">{{ session('ok') }}</div>@endif
+@unless($page==='dashboard' && session('failedForm')==='preview')
 @include('errors')
+@endunless
 @yield('content')
 </main>
 @else

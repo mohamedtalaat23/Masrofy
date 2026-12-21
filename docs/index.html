@@ -10,11 +10,13 @@ try {
 </script>
 <link href="assets/bootstrap.min.css" rel="stylesheet">
 <link href="assets/icons.css" rel="stylesheet">
-<link href="assets/site.css?v=2" rel="stylesheet">
+<link href="assets/site.css?v=7" rel="stylesheet">
+<style>.brand,nav a,.guide a,.between a{min-width:44px;min-height:44px;align-content:center}</style>
 <link href="assets/mark.svg" rel="icon">
-<script src="assets/site.js?v=2" defer=""></script>
+<script src="assets/site.js?v=7" defer></script>
 </head>
 <body>
+<a class="skip" href="#main">Skip to content</a>
 <header><div class="wrap top">
 <a class="brand" href="index.html"><img src="assets/mark.svg" alt="">Masrofy</a>
 <nav aria-label="Main">
@@ -29,14 +31,12 @@ try {
     <i class="bi bi-moon-stars" aria-hidden="true"></i>
     <i class="bi bi-sun" aria-hidden="true"></i>
 </button>
-
 </div>
 </div></header>
-<main class="wrap">
+<main class="wrap" id="main" tabindex="-1">
 <div class="heading"><div><p class="eyebrow"><span class="demo">Preview</span> Tuesday, 22 December 2026</p>
 <h1>Hello, Nour</h1></div>
 <div class="actions"><button class="secondary" data-open="preview"><i class="bi bi-calculator"></i>Can I afford it?</button>
-
 </div></div>
 <div class="grid2">
 <div class="hero">
@@ -49,6 +49,9 @@ try {
 <strong class="big">120 <small>EGP / day</small></strong>
 <p class="muted">Available money spread over 10 days, including today.</p>
 <a href="plan.html">View monthly plan <i class="bi bi-arrow-right"></i></a>
+<details class="mt-2"><summary>What if I reach zero?</summary>
+<p class="muted mb-0">At zero, all available money has been allocated. Below zero, the calculator shows how much you’re short. The daily guide stays at 0 EGP in both cases.</p>
+</details>
 </section></div>
 <div class="stats">
 <div class="panel stat"><i class="disc bi bi-arrow-down-left"></i><div>Income<strong>500 <small>EGP</small></strong></div></div>
@@ -62,55 +65,56 @@ try {
 <i class="disc bi bi-cup-hot"></i>
 <div class="flex-grow-1"><b>Campus lunch</b>
 <small>Food · 21 Dec</small></div>
-<b class="">−85 EGP</b>
+<div class="amount"><b>−85 EGP</b></div>
 </div>
 <div class="item" data-category="4">
 <i class="disc bi bi-film"></i>
 <div class="flex-grow-1"><b>Movie night</b>
 <small>Entertainment · 19 Dec</small></div>
-<b class="">−160 EGP</b>
+<div class="amount"><b>−160 EGP</b></div>
 </div>
 <div class="item" data-category="5">
 <i class="disc bi bi-bag"></i>
 <div class="flex-grow-1"><b>Study supplies</b>
 <small>Shopping · 17 Dec</small></div>
-<b class="">−185 EGP</b>
+<div class="amount"><b>−185 EGP</b></div>
 </div>
 <div class="item" data-category="1">
 <i class="disc bi bi-cup-hot"></i>
 <div class="flex-grow-1"><b>Groceries</b>
 <small>Food · 12 Dec</small></div>
-<b class="">−260 EGP</b>
+<div class="amount"><b>−260 EGP</b></div>
 </div>
 </div>
 </section>
-<section class="panel"><div class="between"><h2>Savings goals</h2><a href="goals.html">Manage <i class="bi bi-arrow-right"></i></a></div>
+<section class="panel"><div class="between"><h2>Savings goals</h2><a href="goals.html">View goals <i class="bi bi-arrow-right"></i></a></div>
 <div class="goal">
-<div class="between"><b><i class="bi bi-laptop"></i> New laptop</b><strong>20%</strong></div>
+<div class="between goal-title"><b><i class="bi bi-laptop"></i> <span>New laptop</span></b><strong>20%</strong></div>
 <div class="track"><div style="width:20%"></div></div>
 <div class="between sub"><span>1,000 of 5,000 EGP</span><span>4,000 left</span></div>
 </div>
 <div class="goal">
-<div class="between"><b><i class="bi bi-airplane"></i> Summer trip</b><strong>60%</strong></div>
+<div class="between goal-title"><b><i class="bi bi-airplane"></i> <span>Summer trip</span></b><strong>60%</strong></div>
 <div class="track"><div style="width:60%"></div></div>
 <div class="between sub"><span>2,400 of 4,000 EGP</span><span>1,600 left</span></div>
 </div>
 
 </section></div>
 <dialog id="preview" aria-labelledby="try">
-<div class="between"><h2 id="try">Can I afford it?</h2><button type="button" class="plain" data-close="" aria-label="Close"><i class="bi bi-x-lg"></i></button></div>
-<p class="muted mt-2">Try a purchase without changing your budget.</p>
-<form class="stack" action="/entry" method="post" id="calculator" data-free="120000" data-days="10" data-cash="150000" onsubmit="return false">
-
-
-
-<label>Purchase amount (EGP)<input autofocus="" required="" name="amount" type="number" step=".01" min=".01" max="99999999.99" placeholder="0.00"></label>
+<div class="between"><h2 id="try">Can I afford it?</h2><button type="button" class="plain" data-close aria-label="Close"><i class="bi bi-x-lg"></i></button></div>
+<p class="muted mt-2">This estimate treats your purchase as an ordinary expense without using your reserve. Only the full Laravel app can record a purchase.</p>
+<form class="stack" method="dialog" id="calculator" data-free="120000" data-days="10" data-cash="150000" autocomplete="off">
+<label>Purchase amount (EGP)<input autofocus name="amount" type="text" inputmode="decimal" placeholder="0.00"></label>
 <label>Category<select name="category"><option value="3">Books</option><option value="4">Entertainment</option><option value="1">Food</option><option value="6">Other</option><option value="5">Shopping</option><option value="2">Transport</option></select></label>
-<div class="result" aria-live="polite"><div class="line">Available after purchase<b>1,200 EGP</b></div><div class="line">Per day including today<b>120 EGP</b></div><div class="line">Per day from tomorrow<b>133.33 EGP</b></div><small>Tomorrow’s figure assumes no more spending today.</small></div>
-<label class="check" hidden="" style="display: none;"><input type="checkbox" name="ack" value="1">Record despite this warning</label>
-<div class="actions"><button type="button" class="secondary" data-close="">Done</button></div>
+<label>Description (optional)<input name="note" maxlength="120"></label>
+<div class="result" tabindex="0" role="group" aria-label="Purchase estimate" aria-live="polite"></div>
+<div class="actions"><button class="primary" type="submit" formnovalidate>Done</button></div>
 </form>
 </dialog>
-<footer class="muted mt-4 text-center">Interactive preview with fictional data. Explore the pages and try the calculator. Sign-in and saving require the full Laravel app.</footer></main>
+<footer class="panel mt-4 d-print-none">
+<p><strong>Read-only preview</strong> · Explore Nour Hassan’s fictional budget. You can switch themes, try the calculator, search transaction notes, filter by category and print the report.</p>
+<p class="muted mt-2">Use the full Laravel app to sign in, save, edit or delete data, record purchases, archive or restore goals, export CSV or switch report months.</p>
+</footer>
+</main>
 
 </body></html>

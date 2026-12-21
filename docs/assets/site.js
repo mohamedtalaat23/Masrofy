@@ -15,40 +15,132 @@ themeButton.addEventListener('click', () => {
 window.addEventListener('storage', e => {
   if (e.key === 'masrofy.theme') applyTheme(e.newValue === 'dark');
 });
+// Keep the compact header's second row last in the keyboard reading order.
+const nav = $('header nav');
+if (nav) {
+  const compact = matchMedia('(max-width:950px)');
+  const top = nav.parentElement;
+  const arrange = () => {
+    const before = compact.matches ? null : $('.top > .account');
+    if (nav.nextElementSibling === before) return;
+    const focused = nav.querySelector(':focus');
+    top.insertBefore(nav,before);
+    focused?.focus({preventScroll:true});
+  };
+  compact.addEventListener('change',arrange);
+  arrange();
+}
 document.querySelectorAll('[data-open]').forEach(btn => btn.onclick = () => {
   document.getElementById(btn.dataset.open).showModal();
 });
 document.querySelectorAll('[data-close]').forEach(btn => btn.onclick = () => btn.closest('dialog').close());
+document.querySelectorAll('[data-error]').forEach(link => link.onclick = event => {
+  const field = document.getElementById(link.hash.slice(1));
+  if (!field) return;
+  event.preventDefault();
+  const history = field.closest('details');
+  if (history) history.open = true;
+  const dialog = field.closest('dialog');
+  if (dialog && !dialog.open) dialog.showModal();
+  field.focus();
+  field.scrollIntoView({block:'center'});
+});
 if ($('.remove')) $('.remove').onsubmit = () => confirm('Delete this transaction and update the budget?');
 if ($('#kind') && $('#reserve')) {
   const toggle = () => {
     const income = $('#kind').selectedOptions[0].dataset.kind === 'income';
     $('#reserve').hidden = income;
-    if (income) $('#reserve input').checked = false;
+    if (income) $('#use-reserve').checked = false;
   };
   $('#kind').onchange = toggle;
   toggle();
 }
-if ($('#filter')) $('#filter').onchange = e => {
-  const category = e.target.value;
-  const rows = document.querySelectorAll('[data-category]');
-  let visible = 0;
-  for (const row of rows) {
-    row.hidden = !!category && row.dataset.category !== category;
-    if (!row.hidden) visible++;
+// Only the server can request confirmation. A changed transaction needs a new review.
+function clearAcknowledgement(event) {
+  if (!['amount','category','date','reserve'].includes(event.target.name)) return;
+  const ack = event.currentTarget.querySelector('input[name=ack]:enabled');
+  if (ack) {
+    ack.checked = false;
+    ack.disabled = true;
+    event.currentTarget.querySelector('[name=reviewed_shortfall]').disabled = true;
+    ack.closest('label').hidden = true;
+    document.getElementById(ack.getAttribute('aria-describedby')).closest('.alert').hidden = true;
   }
-  $('#none').hidden = visible > 0 || !rows.length;
-};
+}
+document.querySelectorAll('#entry,#calculator').forEach(transaction => {
+  transaction.addEventListener('input',clearAcknowledgement);
+  transaction.addEventListener('change',clearAcknowledgement);
+});
+const transactions = $('#transactions');
+if (transactions) {
+  const filter = $('#filter');
+  const search = $('#note-search');
+  const clearSearch = $('#clear-search');
+  const rows = transactions.querySelectorAll('.item[data-category]');
+  const applyFilter = () => {
+    const query = search.value.trim().toLowerCase();
+    let visible = 0;
+    for (const row of rows) {
+      const categoryMatches = !filter.value || row.dataset.category === filter.value;
+      const noteMatches = !query || (row.dataset.note || '').toLowerCase().includes(query);
+      row.hidden = !(categoryMatches && noteMatches);
+      if (!row.hidden) visible++;
+    }
+    clearSearch.hidden = !search.value;
+    $('#match-count').textContent = rows.length && (query || filter.value)
+      ? `Showing ${visible} of ${rows.length} ${rows.length === 1 ? 'entry' : 'entries'}` : '';
+    const noMatches = rows.length > 0 && !visible;
+    $('#none').hidden = !noMatches;
+    transactions.querySelector('.rows').hidden = noMatches;
+  };
+  search.oninput = applyFilter;
+  filter.onchange = applyFilter;
+  applyFilter();
+  clearSearch.onclick = () => {
+    search.value = '';
+    applyFilter();
+    search.focus();
+  };
+  $('#clear-filter').onclick = () => {
+    search.value = '';
+    filter.value = '';
+    applyFilter();
+    filter.focus();
+  };
+}
+$('#print-report')?.addEventListener('click', () => window.print());
+const tableRegion = $('.table-responsive');
+if (tableRegion) {
+  const updateTabStop = () => {
+    tableRegion.tabIndex = tableRegion.scrollWidth > tableRegion.clientWidth ? 0 : -1;
+  };
+  const resize = new ResizeObserver(updateTabStop);
+  resize.observe(tableRegion);
+  resize.observe(tableRegion.querySelector('table'));
+  updateTabStop();
+}
 const form = $('#calculator');
 if (form) {
-  const money = p => (p/100).toLocaleString('en-US',{maximumFractionDigits:2}) + ' EGP';
+  const money = p => (p/100).toLocaleString('en-US',{
+    minimumFractionDigits:p%100 ? 2 : 0,maximumFractionDigits:2
+  }) + ' EGP';
   const show = () => {
-    const days = Number(form.dataset.days);
-    const amount = Math.round((Number(form.amount.value)||0)*100);
-    const left = Number(form.dataset.free)-amount;
-    const cash = Number(form.dataset.cash)-amount;
     const result = form.querySelector('.result');
     result.replaceChildren();
+    // Match Laravel's trimmed Budget::MONEY input and BudgetCalculator::piastres.
+    const raw = form.amount.value;
+    const match = /^([0-9]{1,8})(?:\.([0-9]{1,2}))?$/.exec(raw.trim());
+    const amount = match ? Number(match[1])*100 + Number((match[2] || '').padEnd(2,'0')) : 0;
+    const invalid = raw !== '' && amount === 0;
+    const guidance = 'Enter a positive amount with up to 8 whole digits and 2 decimals.';
+    form.amount.setCustomValidity(invalid ? guidance : '');
+    if (invalid) {
+      result.textContent = guidance;
+      return;
+    }
+    const days = Number(form.dataset.days);
+    const left = Number(form.dataset.free)-amount;
+    const cash = Number(form.dataset.cash)-amount;
     function line(label,value) {
       const row = document.createElement('div');
       row.className = 'line';
@@ -65,13 +157,39 @@ if (form) {
     result.append(note);
     if (left<0) {
       const reserve = Math.max(0,Number(form.dataset.cash)-Number(form.dataset.free));
+      line('Total shortfall',-left);
       if (reserve) line('Reserve shortfall',Math.min(reserve,-left));
       if (cash<0) line('Cash shortfall',-cash);
     }
-    form.ack.closest('label').hidden = left>=0;
-    form.ack.required = left<0;
-    form.ack.checked = false;
   };
   form.amount.oninput = show;
   show();
+  const dialog = form.closest('dialog');
+  // Chrome can move focus to browser chrome at either end of a modal.
+  const first = dialog.querySelector('[data-close]');
+  const last = form.querySelector('.primary');
+  dialog.addEventListener('keydown',event => {
+    if (event.key !== 'Tab') return;
+    if (event.target === (event.shiftKey ? first : last)) {
+      event.preventDefault();
+      (event.shiftKey ? last : first).focus();
+    }
+  });
+  const rejection = form.querySelector('.alert-danger');
+  if (rejection) {
+    $('[data-open="preview"]').focus();
+    dialog.showModal();
+    (rejection.querySelector('[data-error]') || rejection).focus();
+  }
+  dialog.addEventListener('close', () => {
+    rejection?.remove();
+    form.querySelector('input[name=ack]')?.closest('label').remove();
+    form.querySelectorAll('[aria-invalid]').forEach(field => {
+      field.removeAttribute('aria-invalid');
+      field.removeAttribute('aria-describedby');
+    });
+    form.amount.value = form.note.value = '';
+    form.category.selectedIndex = 0;
+    show();
+  });
 }

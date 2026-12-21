@@ -6,11 +6,9 @@
 <a class="primary" href="/entry"><i class="bi bi-plus-lg"></i>Add transaction</a>
 @endsection
 @section('content')
-@if($summary['free']<=0)
-<p class="alert alert-warning">No free spending money left. Shortfall of EGP {{ $money(-$summary['free']) }}. <a href="/plan">Review plan</a></p>
-@endif
+@include('availability')
 <div class="grid2">
-<div class="hero">
+<div @class(['hero','wide-figures'=>max(strlen($money($summary['free'])),strlen($money($summary['cash'])),strlen($money($summary['reserve'])))>7])>
 <div class="between"><span>Available to spend</span><span class="days">{{ $summary['days'] }} {{ Str::plural('day',$summary['days']) }} left</span></div>
 <strong class="big">{{ $money($summary['free']) }} <small>EGP</small></strong>
 <div class="heroBottom"><div>Monthly balance<b>{{ $money($summary['cash']) }} EGP</b></div>
@@ -32,19 +30,27 @@
 <section class="panel"><div class="between"><h2>Savings goals</h2><a href="/goals">Manage <i class="bi bi-arrow-right"></i></a></div>
 @forelse($goals->take(3) as $goal)
 @include('progress')
-@empty<p class="empty">Start with a name and a target amount.</p>@endforelse
+@empty<p class="empty">Choose New goal below to set a savings target.</p>@endforelse
 <a class="secondary w-100 mt-4" href="/goals#create"><i class="bi bi-plus-lg"></i>New goal</a>
 </section></div>
 <dialog id="preview" aria-labelledby="try">
 <div class="between"><h2 id="try">Can I afford it?</h2><button type="button" class="plain" data-close aria-label="Close"><i class="bi bi-x-lg"></i></button></div>
-<p class="muted mt-2">Try a purchase without changing your budget.</p>
+<p class="muted mt-2">This is an estimate. Recording here saves an ordinary expense without using your reserve. <a href="/entry">Use the full transaction form</a> to apply a reserve.</p>
+@php($recover=session('failedForm')==='preview')
 <form class="stack" action="/entry" method="post" id="calculator" data-free="{{ $summary['free'] }}" data-days="{{ $summary['days'] }}" data-cash="{{ $summary['cash'] }}">@csrf
+@if($recover) @include('errors') @endif
 @include('keys')
+<input type="hidden" name="source" value="calculator">
 <input type="hidden" name="date" value="{{ $today->toDateString() }}">
-<label>Purchase amount (EGP)<input autofocus required name="amount" type="number" step=".01" min=".01" max="99999999.99" placeholder="0.00"></label>
-<label>Category<select name="category">@foreach($categories->where('kind','expense') as $c)<option value="{{ $c->id }}">{{ $c->name }}</option>@endforeach</select></label>
-<div class="result" aria-live="polite"></div>
-<label class="check" hidden><input type="checkbox" name="ack" value="1">Record despite this warning</label>
+<label>Purchase amount (EGP)<input @include('field',['field'=>'amount','scope'=>'preview']) autofocus required name="amount" type="text" inputmode="decimal" placeholder="0.00" value="{{ $recover?old('amount'):'' }}"></label>
+<label>Category<select @include('field',['field'=>'category','scope'=>'preview']) name="category">@foreach($categories->where('kind','expense') as $c)<option value="{{ $c->id }}" @selected($recover && old('category')==$c->id)>{{ $c->name }}</option>@endforeach</select></label>
+<label>Description (optional)<input @include('field',['field'=>'note','scope'=>'preview']) name="note" maxlength="120" value="{{ $recover?old('note'):'' }}"></label>
+<div class="result" tabindex="0" role="group" aria-label="Purchase estimate" aria-live="polite"></div>
+@if($recover && $errors->has('shortfall'))
+<label class="check">
+<input type="hidden" name="reviewed_shortfall" value="{{ session('reviewedShortfall') }}">
+<input @include('field',['field'=>'shortfall','scope'=>'preview']) type="checkbox" name="ack" value="1">I understand the total shortfall and want to record this purchase.</label>
+@endif
 <div class="actions"><button type="button" class="secondary" data-close>Cancel</button><button class="primary">Record purchase</button></div>
 </form>
 </dialog>
