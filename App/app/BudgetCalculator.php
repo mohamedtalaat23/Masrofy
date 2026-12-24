@@ -12,6 +12,15 @@ class BudgetCalculator {
         return ($value<0?'-':'').number_format(intdiv(abs($value),100)).
             ($value%100 ? '.'.str_pad(abs($value)%100,2,'0',STR_PAD_LEFT) : '');
     }
+    public static function reserves(MonthlyPlan $plan, $rows): array {
+        $slots=['main'=>['name'=>$plan->reserve_label,'amount'=>(int)$plan->reserve_piastres]]+($plan->extra_reserves??[]);
+        foreach($slots as $key=>&$slot){
+            $slot['used']=$rows->filter(fn($row)=>data_get($row,'uses_reserve') &&
+                (data_get($row,'reserve_key')??'main')===$key)->sum('amount_piastres');
+            $slot['left']=max(0,$slot['amount']-$slot['used']);
+        }
+        return $slots;
+    }
     public static function summary(MonthlyPlan $plan, int $days): array {
         $rows=$plan->entries;
         $income=$rows->where('category.kind','income')->sum('amount_piastres');
@@ -19,16 +28,18 @@ class BudgetCalculator {
         $used=$rows->where('uses_reserve',true)->sum('amount_piastres');
         $saved=$plan->contributions->sum('amount_piastres');
         $cash=$plan->opening_piastres+$income-$expenses-$saved;
-        $reserve=max(0,$plan->reserve_piastres-$used);
+        $slots=self::reserves($plan,$rows);
+        $reserve=array_sum(array_column($slots,'left'));
         $free=$cash-$reserve;
         $daily=intdiv(max(0,$free),$days);
         $version=self::version($plan,$cash,$reserve,$days);
-        return compact('income','expenses','used','saved','cash','reserve','free','daily','version','days');
+        return compact('slots','income','expenses','used','saved','cash','reserve','free','daily','version','days');
     }
 
     public static function version(MonthlyPlan $plan,int $cash,int $reserve,int $days): string {
         // Even an exhausted reserve can change the outcome of editing a tagged expense.
-        return hash('sha256',implode(':',[$plan->id,$cash,$reserve,$plan->reserve_piastres,$days]));
+        return hash('sha256',implode(':',[$plan->id,$cash,$reserve,$plan->reserve_piastres,$days,
+            $plan->opening_piastres,$plan->reserve_label,json_encode(self::reserves($plan,$plan->entries))]));
     }
 
     public static function correctionVersion(GoalContribution $gift,string $planVersion): string {

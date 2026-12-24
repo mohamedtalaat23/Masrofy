@@ -9,6 +9,7 @@
 <section class="sign"><div><h2>{{ isset($register)?'Create your account':'Welcome back' }}</h2>
 <p class="muted mb-4">{{ isset($register)?'Start a monthly plan in Egyptian pounds.':'Sign in to your Masrofy account.' }}</p>
 @include('errors')
+@if(session('ok'))<div class="alert alert-success" role="status">{{ session('ok') }}</div>@endif
 <form method="post" class="stack">@csrf
 @isset($register)<label>Full name<input @include('field',['field'=>'name']) name="name" maxlength="60" required autocomplete="name" value="{{ old('name') }}"></label>@endisset
 <label>Email address<input @include('field',['field'=>'email']) type="email" name="email" required autocomplete="email" placeholder="you@example.com" value="{{ old('email') }}"></label>
@@ -18,6 +19,7 @@
 </form>
 @isset($register)<p class="mt-4">Already registered? <a href="/login">Sign in</a></p>
 @else
+<p class="mt-3 text-center"><a href="/forgot-password">Forgot password?</a></p>
 @if(config('app.demo'))
 <form method="post" action="/demo" class="mt-3 d-grid">@csrf<button class="secondary"><i class="bi bi-play-circle"></i> Explore demo account</button></form>
 @endif

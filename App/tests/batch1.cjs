@@ -138,7 +138,7 @@ assert(/^http:\/\/127\.0\.0\.1:\d+$/.test(base));
     for(const invalid of [{amount:'0'},{version:'stale'},{}]){
       if(invalid.amount || invalid.version) await post('/entry',{...buy,...invalid});
       else await p.click('#calculator .primary');
-      assert(await p.isVisible('#preview[open] .alert-danger'));
+      await p.waitForSelector('#preview[open] .alert-danger');
       const retry=await data('#calculator');
       assert.equal(retry.amount,invalid.amount??buy.amount);
       assert.equal(retry.note,buy.note);

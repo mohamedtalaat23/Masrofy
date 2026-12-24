@@ -1,6 +1,7 @@
 <?php
 namespace App\Http\Controllers;
 
+use App\{Analytics,StudentDay};
 use App\BudgetCalculator as Calc;
 use App\ExpenseCsv;
 use App\Models\{User,Category};
@@ -11,14 +12,69 @@ use Illuminate\Validation\ValidationException;
 
 class Budget {
     private const MONEY=['required','string','regex:/^\d{1,8}(\.\d{1,2})?$/D'];
-    private function today(){
-        return session('demoDay') ? now()->parse(session('demoDay')) : today();
-    }
     private function fail(string $message,string $field='budget'){
         throw ValidationException::withMessages([$field=>$message]);
     }
+    private function rollover(User $user,string $month): ?array {
+        $last=CarbonImmutable::parse($month)->subMonthNoOverflow();
+        $prior=$user->plans()->where('month_start',$last->toDateString())->with('entries.category','contributions')->first();
+        if(!$prior) return null;
+        $summary=Calc::summary($prior,1);
+        return ['month'=>$last->format('F Y'),'cash'=>$summary['cash'],'version'=>$summary['version'],
+            'slots'=>$summary['slots'],'eligible'=>$summary['cash']>=0 && $summary['cash']<=9999999999];
+    }
+    private function deadline(Request $r): ?string {
+        $r->validate(['deadline'=>'nullable|date_format:Y-m-d|after:1900-01-01']);
+        return $r->input('deadline');
+    }
+
+    private function extraReserves(Request $r,$plan,int $primary): array {
+        $names=$primary?[mb_strtolower($r->label)]:[];
+        $extra=[];
+        $r->validate(['slots'=>'sometimes|array|max:40']);
+        foreach($r->input('slots',[]) as $key=>$row){
+            if(!is_array($row) || !preg_match('/^r[a-z0-9-]{1,38}$/D',$key) ||
+                array_diff(array_keys($row),['name','amount']) ||
+                (isset($row['name']) && !is_string($row['name'])) ||
+                (isset($row['amount']) && !is_string($row['amount']))){
+                $this->fail('Each reserve needs a name and a positive amount.');
+            }
+            if(empty($row['name']) && empty($row['amount'])) continue;
+            if(validator($row,['name'=>'required|string|max:40','amount'=>self::MONEY])->fails() ||
+                !($amount=Calc::piastres($row['amount']))) $this->fail('Each reserve needs a name and a positive amount.');
+            $name=mb_strtolower($row['name']);
+            if(in_array($name,$names,true)) $this->fail('Give each reserve a different name.');
+            $names[]=$name;
+            $extra[$key]=['name'=>$row['name'],'amount'=>$amount];
+        }
+        foreach($plan?->entries??[] as $entry){
+            if($entry->uses_reserve && !($entry->reserve_key ? isset($extra[$entry->reserve_key]) : $primary))
+                $this->fail('Reassign linked expenses before removing a reserve.');
+        }
+        return $extra;
+    }
+    private function shortfallMessage(array $after): string {
+        $total=-$after['free'];
+        $message='Total shortfall of EGP '.Calc::egp($total).'.';
+        if($after['reserve']) $message.=' Reserve shortfall of EGP '.Calc::egp(min($after['reserve'],$total)).'.';
+        if($after['cash']<0) $message.=' Cash shortfall of EGP '.Calc::egp(-$after['cash']).'.';
+        return $message;
+    }
+
+    // A plan or deletion review is valid only for this proposal and its exact impact.
+    private function reviewChange(Request $r,string $action,?array $before,array $after,array $proposal){
+        if($after['free']>=min(0,$before['free']??0)) return;
+        $review=hash_hmac('sha256',serialize([$r->user()->id,$r->input('month'),$action,
+            $before['version']??null,$proposal,$after['cash'],$after['reserve']]),config('app.key'));
+        if($r->boolean('ack') && $r->input('review')===$review) return;
+        $r->session()->flash('changeReview',$review);
+        $deleting=$action==='delete';
+        $this->fail(($deleting?'Deleting this transaction':'Saving this plan').' would leave you short. '.
+            $this->shortfallMessage($after).' Review and confirm to continue.',
+            $deleting?'delete_shortfall':'shortfall');
+    }
     public function show(Request $r,string $page='dashboard'){
-        $today=$this->today();
+        $today=StudentDay::date($r->user());
         $months=$r->user()->plans()->orderByDesc('month_start')->get();
         $month=$today->format('Y-m-01');
         if($page==='reports'){
@@ -62,16 +118,35 @@ class Budget {
                         + Calc::change($summary[$key],$prior[$key]);
                 }
             }
-            return view('reports',compact('today','months','month','plan','summary','page','money','expenses','previousMonth','comparison'));
+            $analytics=Analytics::report($r->user(),$plan,$today);
+            return view('reports',compact('analytics','today','months','month','plan','summary','page','money','expenses','previousMonth','comparison'));
         }
-        $categories=Category::all();
+        $decimal=fn($n)=>number_format($n/100,2,'.','');
+        if($page==='plan'){
+            $carry=$plan ? null : $this->rollover($r->user(),$month);
+            return view('plan',compact('today','month','plan','summary','page','money','decimal','carry'));
+        }
+        if($page==='manage-goal'){
+            $goal=$r->user()->goals()->whereNull('archived_at')->with('contributions')->findOrFail($r->integer('goal'));
+            $current=$goal->contributions->where('monthly_plan_id',$plan->id);
+            $gift=$r->filled('gift') ? ($current->firstWhere('id',$r->integer('gift')) ?? abort(404)) : null;
+            return view('manage-goal',compact('today','month','plan','summary','page','money','decimal','goal','current','gift'));
+        }
+        $categories=Category::available($r->user()->id)->get();
+        $occurrence=null;
+        if($page==='transactions'){
+            $categories=$categories->merge($entries->pluck('category')->filter(fn($category)=>$category->retired));
+        }
+        if($entry && !$categories->contains('id',$entry->category_id)) $categories->push($entry->category);
+        if($page==='entry' && !$entry && $r->filled('occurrence')){
+            $occurrence=StudentDay::pending($r->user())->where('o.id',$r->integer('occurrence'))->first()??abort(404);
+        }
         $archive=$page==='goals' && $r->boolean('archive');
         $goalQuery=$r->user()->goals()->with(['contributions'=>fn($q)=>$q->latest('id')]);
         $goals=$archive
             ? $goalQuery->whereNotNull('archived_at')->latest('archived_at')->get()
             : $goalQuery->whereNull('archived_at')->orderBy('id')->get();
-        $decimal=fn($n)=>number_format($n/100,2,'.','');
-        return view($page,compact('today','months','month','plan','categories','goals','archive','entries','entry','summary','page','money','decimal'));
+        return view($page,compact('occurrence','today','months','month','plan','categories','goals','archive','entries','entry','summary','page','money','decimal'));
     }
 
     public function write(Request $r,string $action){
@@ -95,19 +170,56 @@ class Budget {
     private function persist(Request $r,string $action){
         return DB::transaction(function() use ($r,$action){
             $user=User::lockForUpdate()->findOrFail($r->user()->id);
-            $today=$this->today();
+            $today=StudentDay::date($user);
             $month=$today->format('Y-m-01');
             if($r->input('month')!==$month) return redirect('/')->withErrors(['month'=>'The month changed. Please review your plan.']);
             $plan=$user->plans()->where('month_start',$month)->first();
+            $days=$today->daysInMonth-$today->day+1;
+            if(!$plan && $action!=='plan') abort(404);
+            $entry=null;
+            if($action==='delete' || ($action==='entry' && $r->filled('id'))){
+                $entry=$plan->entries()->findOrFail($r->integer('id'));
+                // Every successful edit rotates the submission key, even a note-only edit.
+                if($r->input('entry_version')!==$entry->submission_key){
+                    return redirect('/entry?id='.$entry->id)->withErrors(['stale'=>
+                        'This transaction changed in another tab. Review the latest details below. Your changes were not applied.']);
+                }
+            }
+            if($action==='plan' || $action==='delete'){
+                $plan?->load('entries.category','contributions');
+                $before=$plan ? Calc::summary($plan,$days) : null;
+                if($r->input('version')!==($before['version']??'new')){
+                    return redirect($action==='plan'?'/plan':'/entry?id='.$entry->id)
+                        ->withErrors(['stale'=>'Your plan or balance changed. Review the refreshed figures before trying again.']);
+                }
+            }
             if($action==='plan'){
+                if(!$plan){
+                    $carry=$this->rollover($user,$month);
+                    if($carry && $carry['eligible']){
+                        $r->validate(['rollover'=>'required|in:carry,manual']);
+                        if($r->input('rollover')==='carry'){
+                            if($r->input('prior_version')!==$carry['version']){
+                                return redirect('/plan')->withErrors(['stale'=>'Last month changed. Review the new closing balance.']);
+                            }
+                            $r->merge(['opening'=>number_format($carry['cash']/100,2,'.','')]);
+                        }
+                    } elseif($r->input('rollover')==='carry'){
+                        return redirect('/plan')->withErrors(['stale'=>'Rollover is unavailable. Enter your starting cash.']);
+                    }
+                }
                 $r->validate(['opening'=>self::MONEY,'reserve'=>self::MONEY,'label'=>'nullable|string|max:40']);
                 $reserve=Calc::piastres($r->reserve);
                 if($reserve && !$r->label) $this->fail('Give your reserve a name.','label');
-                $user->plans()->updateOrCreate(['month_start'=>$month],['opening_piastres'=>Calc::piastres($r->opening),
-                    'reserve_piastres'=>$reserve,'reserve_label'=>$r->label]);
+                $extras=$this->extraReserves($r,$plan,$reserve);
+                $values=['extra_reserves'=>$extras?:null,'opening_piastres'=>Calc::piastres($r->opening),
+                    'reserve_piastres'=>$reserve,'reserve_label'=>$r->label];
+                $plan??=$user->plans()->make(['month_start'=>$month]);
+                $plan->fill($values);
+                $this->reviewChange($r,$action,$before,Calc::summary($plan,$days),$values);
+                $plan->save();
                 return redirect('/')->with('ok','Monthly plan saved.');
             }
-            abort_unless($plan,404);
             if($action==='archive' || $action==='restore'){
                 $goal=$user->goals()->findOrFail($r->integer('goal'));
                 if($action==='archive' && !$goal->isComplete()){
@@ -119,19 +231,51 @@ class Budget {
                 return redirect('/goals')->with('ok',$goal->name.($action==='archive'?' moved to the archive.':' restored to your goals.'));
             }
             if($action==='delete'){
-                $plan->entries()->findOrFail($r->integer('id'))->delete();
+                $plan->setRelation('entries',$plan->entries->except($entry->id));
+                $this->reviewChange($r,$action,$before,Calc::summary($plan,$days),[$entry->id,$entry->submission_key]);
+                $entry->delete();
                 return redirect('/transactions')->with('ok','Entry removed.');
+            }
+            if(in_array($action,['edit-goal','delete-goal','remove-contribution'],true)){
+                $goal=$user->goals()->whereNull('archived_at')->with('contributions')->findOrFail($r->integer('goal'));
+                if($r->input('goal_version')!==$goal->version()){
+                    return redirect('/manage-goal?goal='.$goal->id)->withErrors(['stale'=>'The goal or savings changed. Review the latest details.']);
+                }
+                if($action==='edit-goal'){
+                    $r->validate(['name'=>'required|string|max:50','amount'=>self::MONEY]);
+                    $target=Calc::piastres($r->amount);
+                    $saved=$goal->contributions->sum('amount_piastres');
+                    if(!$target || $target<$saved) $this->fail('Enter a positive target of at least EGP '.Calc::egp(max(1,$saved)).'.','amount');
+                    $goal->update(['name'=>$r->name,'target_piastres'=>$target,'deadline'=>$this->deadline($r)]);
+                    return redirect('/goals')->with('ok','Goal updated.');
+                }
+                $current=$goal->contributions()->where('monthly_plan_id',$plan->id);
+                $gift=$action==='remove-contribution' ? $current->findOrFail($r->integer('id')) : null;
+                $plan->load('entries.category','contributions');
+                if($r->input('version')!==Calc::summary($plan,$days)['version']){
+                    $path='/manage-goal?goal='.$goal->id.($gift?'&gift='.$gift->id:'');
+                    return redirect($path)->withErrors(['stale'=>'Your balance changed. Review the new amount before deleting.']);
+                }
+                $r->validate(['confirm'=>'accepted']);
+                if($gift){
+                    $gift->delete();
+                    return redirect('/goals')->with('ok','Contribution removed. EGP '.Calc::egp($gift->amount_piastres).' returned to this month’s budget.');
+                }
+                // Closed plans still count their contributions, even after the goal is removed.
+                $current->delete();
+                $goal->delete();
+                return redirect('/goals')->with('ok','Goal deleted. Earlier monthly reports are unchanged.');
             }
             $r->validate(['amount'=>self::MONEY]);
             $value=Calc::piastres($r->amount);
             if(!$value) $this->fail('Enter an amount greater than zero.','amount');
             if($action==='goal'){
                 $r->validate(['name'=>'required|string|max:50']);
-                $user->goals()->create(['name'=>$r->name,'target_piastres'=>$value]);
+                $user->goals()->create(['name'=>$r->name,'target_piastres'=>$value,'deadline'=>$this->deadline($r)]);
                 return redirect('/goals')->with('ok','Goal created.');
             }
             $r->validate(['key'=>'required|uuid']);
-            $s=Calc::summary($plan,$today->daysInMonth-$today->day+1);
+            $s=Calc::summary($plan,$days);
             if($action==='save'){
                 $goal=$user->goals()->findOrFail($r->integer('goal'));
                 if($goal->archived_at) $this->fail('Restore the archived goal before changing its contributions.');
@@ -140,7 +284,7 @@ class Budget {
                     if($r->input('correction_version')!==Calc::correctionVersion($change,$s['version'])){
                         $this->fail('The contribution or balance changed. Review the current amount before correcting it.','stale');
                     }
-                } elseif($plan->contributions()->where('submission_key',$r->key)->exists()){
+                } elseif($plan->contributions()->withTrashed()->where('submission_key',$r->key)->exists()){
                     return redirect('/goals');
                 }
                 $old=$change?->amount_piastres ?? 0;
@@ -153,18 +297,28 @@ class Budget {
                 return redirect('/goals')->with('ok','Savings and daily budget updated.');
             }
             if($plan->entries()->where('submission_key',$r->key)->exists()) return redirect('/transactions');
-            $entry=$r->filled('id') ? $plan->entries()->findOrFail($r->integer('id')) : null;
             $r->validate(['category'=>'required|integer|exists:categories,id','note'=>'nullable|string|max:120',
                 'date'=>['required','date_format:Y-m-d','after_or_equal:'.$month,'before_or_equal:'.$today->toDateString()]]);
-            $category=Category::findOrFail($r->category);
+            $category=Category::available($user->id)->find($r->integer('category'));
+            if(!$category && $entry && $entry->category_id===$r->integer('category')) $category=$entry->category;
+            if(!$category) $this->fail('Select an active category.','category');
+            $occurrence=null;
+            if($r->filled('occurrence')){
+                abort_if($entry,422);
+                $occurrence=StudentDay::pending($user)->where('o.id',$r->integer('occurrence'))->first();
+                if(!$occurrence) return redirect('/recurring')->withErrors(['stale'=>'This entry is no longer pending.']);
+                if($r->integer('scheduled_category')!==$occurrence->category_id)
+                    return redirect('/entry?occurrence='.$occurrence->id)->withErrors(['stale'=>'The category changed. Review the entry.']);
+            }
             $use=$r->boolean('reserve');
-            if($use && ($category->kind!=='expense'||!$plan->reserve_piastres)) $this->fail('Only expenses may use an existing reserve.','category');
+            $slot=$r->input('reserve_key')??'main';
+            if($use && ($category->kind!=='expense'||!is_string($slot)||empty($s['slots'][$slot]['amount']))) $this->fail('Only expenses may use an existing reserve.','category');
             $stale=$r->input('version')!==$s['version'];
             $staleMessage='Your plan or balance changed. Review the refreshed figures before saving again.';
             $reviewed=$r->has('reviewed_shortfall');
             if($stale && !$reviewed) $this->fail($staleMessage,'stale');
             $data=['amount_piastres'=>$value,'category_id'=>$category->id,'entry_date'=>$r->date,
-                   'note'=>$r->note,'uses_reserve'=>$use,'submission_key'=>$r->key];
+                   'note'=>$r->note,'uses_reserve'=>$use,'reserve_key'=>$use && $slot!=='main'?$slot:null,'submission_key'=>$r->key];
             if($entry) $entry->update($data);
             else $plan->entries()->create($data);
             // A stale review always rolls back. Calculate its revised impact under the same lock.
@@ -173,14 +327,13 @@ class Budget {
             // Direct POSTs may acknowledge without a review field. Browser reviews must match exactly.
             if($reviewed && $r->input('reviewed_shortfall')!==(string)$total) $stale=true;
             if($total>0 && $after['free']<$s['free'] && ($stale || !$r->boolean('ack'))){
-                $message='Total shortfall of EGP '.Calc::egp($total).'.';
-                if($after['reserve']) $message.=' Reserve shortfall of EGP '.Calc::egp(min($after['reserve'],$total)).'.';
-                if($after['cash']<0) $message.=' Cash shortfall of EGP '.Calc::egp(-$after['cash']).'.';
+                $message=$this->shortfallMessage($after);
                 if($stale) $this->fail($staleMessage.' '.$message,'stale');
                 $r->session()->flash('reviewedShortfall',$total);
                 $this->fail($message.' Review and confirm to save.','shortfall');
             }
             if($stale) $this->fail($staleMessage,'stale');
+            if($occurrence) DB::table('occurrences')->where('id',$occurrence->id)->update(['status'=>'confirmed']);
             return redirect('/transactions')->with('ok',$entry?'Changes saved.':'Transaction recorded.');
         });
     }

@@ -61,3 +61,8 @@ same(Calc::change(0,0),['difference'=>0,'percent'=>null]);
 same(Calc::change(500,-100),['difference'=>600,'percent'=>null]);
 same(Calc::change(-600,-100),['difference'=>-500,'percent'=>null]);
 echo "PASS exact CSV decimals, spreadsheet text safety and comparison baselines\n";
+
+foreach([['monthly','2027-01-31','2027-02-28','2027-03-31'],['yearly','2024-02-29','2027-02-28','2028-02-29']] as [$frequency,$starts,$due,$expected]){
+    same(App\StudentDay::nextDate((object)compact('frequency','starts'),Carbon\CarbonImmutable::parse($due))->toDateString(),$expected);
+}
+echo "PASS month-end and leap-year schedule anchors\n";

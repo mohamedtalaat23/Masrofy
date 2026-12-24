@@ -1,0 +1,111 @@
+// Run only against a disposable local Laravel instance with the demo enabled.
+const assert = require('node:assert/strict');
+const {chromium} = require('playwright');
+const base = process.argv[2];
+assert(/^http:\/\/127\.0\.0\.1:\d+$/.test(base));
+
+(async () => {
+  const browser = await chromium.launch({channel:'chrome', headless:true});
+  try {
+    const context = await browser.newContext();
+    context.setDefaultTimeout(10000);
+    const page = await context.newPage();
+    const other = await context.newPage();
+    const errors = [];
+    context.on('weberror', event => errors.push(event.error().message));
+    const go = async path => assert.equal((await page.goto(base+path)).status(),200);
+    const form = selector => page.locator(selector).evaluate(f => Object.fromEntries(new FormData(f)));
+    const post = async (path, data) => {
+      const res = await page.request.post(base+path, {form:data, maxRedirects:0, headers:{Referer:page.url()}});
+      assert.equal(res.status(),302);
+      const target = new URL(res.headers().location,base);
+      assert.equal(target.origin,base);
+      await go(target.pathname+target.search);
+    };
+    const warning = async regex => assert.match(await page.innerText('.alert-danger'),regex);
+    const available = async amount => {
+      await go('/');
+      assert.equal(await page.innerText('.hero .big'),amount+' EGP');
+    };
+    await go('/login');
+    await page.click('[action="/demo"] button');
+    await go('/transactions');
+    await page.getByLabel('Edit Campus lunch').click();
+    const oldDelete = await form('.remove');
+    await other.goto(page.url());
+    await other.fill('#note','Lunch with friends');
+    await other.click('#entry .primary');
+    await other.waitForSelector('[aria-label="Edit Lunch with friends"]');
+    await page.fill('#amount','100');
+    await page.click('#entry .primary');
+    await warning(/transaction changed/);
+    assert.equal(await page.inputValue('#note'),'Lunch with friends');
+    assert.equal(await page.inputValue('#amount'),'85.00');
+    await post('/delete',oldDelete);
+    await warning(/transaction changed/);
+    const missing = await form('#entry');
+    delete missing.entry_version;
+    await post('/entry',{...missing,amount:'100'});
+    await warning(/transaction changed/);
+    await page.fill('#note','Campus lunch');
+    await page.click('#entry .primary');
+    await page.waitForSelector('[aria-label="Edit Campus lunch"]');
+    await available('1,200');
+    console.log('PASS stale edits, stale deletes, missing versions and fresh retry');
+
+    await go('/plan');
+    await page.fill('#opening','700');
+    await page.click('#monthly-plan button');
+    await warning(/Total shortfall of EGP 100\. Reserve shortfall of EGP 100\./);
+    const review = await form('#monthly-plan');
+    await page.check('#shortfall');
+    await page.fill('#opening','600');
+    assert(await page.locator('#shortfall').isHidden());
+    await post('/plan',{...review,opening:'600',ack:'1'});
+    await warning(/Total shortfall of EGP 200\./);
+    await available('1,200');
+    await go('/plan');
+    await page.fill('#opening','700');
+    await page.click('#monthly-plan button');
+    await page.check('#shortfall');
+    await page.click('#monthly-plan button');
+    await available('-100');
+    await go('/plan');
+    await page.fill('#opening','750');
+    await page.click('#monthly-plan button');
+    await available('-50');
+    console.log('PASS plan review, changed proposal, rollback, confirmation and improvement');
+
+    const income = async () => {
+      await go('/transactions');
+      await page.getByLabel('Edit Monthly allowance').click();
+    };
+    await income();
+    page.once('dialog',dialog => dialog.accept());
+    await page.click('.remove button');
+    await warning(/Total shortfall of EGP 550\. Reserve shortfall of EGP 300\. Cash shortfall of EGP 250\./);
+    assert.equal(await page.locator('#entry [name=ack]').count(),0);
+    const deletion = await form('.remove');
+    await post('/delete',{...deletion,review:'wrong',ack:'1'});
+    await warning(/Total shortfall of EGP 550\./);
+    await available('-50');
+    await income();
+    await other.goto(base+'/plan');
+    await other.fill('#opening','900');
+    await other.click('#monthly-plan button');
+    await other.waitForSelector('.hero');
+    await post('/delete',{...deletion,ack:'1'});
+    await warning(/plan or balance changed/);
+    await available('100');
+    await income();
+    await post('/delete',{...await form('.remove'),ack:'1'});
+    await warning(/Total shortfall of EGP 400\./);
+    await page.check('#delete_shortfall');
+    await page.click('.remove button');
+    await page.waitForSelector('#transactions');
+    assert.equal(await page.getByLabel('Edit Monthly allowance').count(),0);
+    await available('-400');
+    assert.deepEqual(errors,[]);
+    console.log('PASS income deletion review, stale and invalid confirmations, final totals');
+  } finally { await browser.close(); }
+})().catch(error => { console.error(error); process.exitCode=1; });

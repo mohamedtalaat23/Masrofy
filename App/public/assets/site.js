@@ -45,7 +45,7 @@ document.querySelectorAll('[data-error]').forEach(link => link.onclick = event =
   field.focus();
   field.scrollIntoView({block:'center'});
 });
-if ($('.remove')) $('.remove').onsubmit = () => confirm('Delete this transaction and update the budget?');
+if ($('.remove')) $('.remove').onsubmit = () => $('#delete_shortfall')?.checked || confirm(window.masrofyText('Delete this transaction and update the budget?'));
 if ($('#kind') && $('#reserve')) {
   const toggle = () => {
     const income = $('#kind').selectedOptions[0].dataset.kind === 'income';
@@ -57,20 +57,62 @@ if ($('#kind') && $('#reserve')) {
 }
 // Only the server can request confirmation. A changed transaction needs a new review.
 function clearAcknowledgement(event) {
-  if (!['amount','category','date','reserve'].includes(event.target.name)) return;
+  if (!['amount','category','date','reserve','opening','label','rollover','reserve_key'].includes(event.target.name) && !event.target.name?.startsWith('slots[')) return;
   const ack = event.currentTarget.querySelector('input[name=ack]:enabled');
   if (ack) {
     ack.checked = false;
     ack.disabled = true;
-    event.currentTarget.querySelector('[name=reviewed_shortfall]').disabled = true;
+    event.currentTarget.querySelector('[name=reviewed_shortfall],[name=review]').disabled = true;
     ack.closest('label').hidden = true;
     document.getElementById(ack.getAttribute('aria-describedby')).closest('.alert').hidden = true;
   }
 }
-document.querySelectorAll('#entry,#calculator').forEach(transaction => {
+document.querySelectorAll('#entry,#calculator,#monthly-plan').forEach(transaction => {
   transaction.addEventListener('input',clearAcknowledgement);
   transaction.addEventListener('change',clearAcknowledgement);
 });
+if ($('#add-slot')) {
+  const list=$('#extra-slots');
+  const refresh=()=>$('#reserve').dispatchEvent(new Event('input',{bubbles:true}));
+  $('#add-slot').onclick=()=>{
+    const clone=$('#slot-template').content.cloneNode(true);
+    const key='r'+crypto.randomUUID();
+    clone.querySelectorAll('input').forEach(input=>input.name=input.name.replace('ROWKEY',key));
+    list.append(clone);
+    list.lastElementChild.querySelector('input').focus();
+    refresh();
+  };
+  list.onclick=e=>{
+    if (!e.target.closest('[data-remove-slot]')) return;
+    e.target.closest('.extra-slot').remove();
+    refresh();
+    $('#add-slot').focus();
+  };
+}
+if ($('#reserve-key')) $('#reserve-key').onchange=e=>{
+  const left=e.target.selectedOptions[0].dataset.left;
+  $('#reserve-hint').textContent='EGP '+left+' remains. Any amount above this will reduce your available spending money.';
+};
+document.querySelectorAll('.contribution').forEach(f=>{
+  const result=f.nextElementSibling;
+  f.oninput=()=>{
+    const value=Math.round(Number(f.amount.value)*100);
+    const free=Number(f.dataset.free)-value;
+    const egp=n=>(n/100).toLocaleString('en-US',{maximumFractionDigits:2})+' EGP';
+    result.textContent=!value || !f.amount.validity.valid?'':free<0 || value>Number(f.dataset.limit)
+      ?'Above your available money or remaining target.'
+      :'After saving: '+egp(free)+' available · '+egp(Math.floor(free/Number(f.dataset.days)))+' / day';
+  };
+});
+if ($('#rollover')) {
+  const updateSource = () => {
+    const carry = $('#rollover').value === 'carry';
+    $('#opening-label').hidden = $('#opening-hint').hidden = $('#opening').disabled = carry;
+    $('#opening').required = !carry;
+  };
+  $('#rollover').addEventListener('change',updateSource);
+  updateSource();
+}
 const transactions = $('#transactions');
 if (transactions) {
   const filter = $('#filter');

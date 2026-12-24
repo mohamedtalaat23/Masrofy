@@ -58,7 +58,16 @@ function inspectLayout(){
   for(const [i,el] of controls.entries()){
     const r=el.getBoundingClientRect(),name=el.outerHTML.slice(0,70);
     check(r.height>=44 && r.width>=44,'small target '+name);
-    check(r.left>=0 && r.right<=innerWidth && el.scrollWidth<=el.clientWidth+1 &&
+    // Dates extend inside a horizontally scrollable plot. Check its viewport and the full hit area.
+    const viewport=el.closest('.plot-wrap');
+    if(viewport){
+      const box=viewport.getBoundingClientRect();
+      const x=r.left-box.left+viewport.scrollLeft;
+      check(box.left>=0 && box.right<=innerWidth && getComputedStyle(viewport).overflowX==='auto' &&
+        x>=0 && x+r.width<=viewport.scrollWidth+1,'unreachable date '+name);
+      const label=el.querySelector('small').getBoundingClientRect();
+      check(label.width<=r.width && label.bottom<=box.bottom,'clipped date '+name);
+    } else check(r.left>=0 && r.right<=innerWidth && el.scrollWidth<=el.clientWidth+1 &&
       el.scrollHeight<=el.clientHeight+1,'clipped '+name);
     for(const other of controls.slice(0,i)){
       const b=other.getBoundingClientRect();
@@ -66,7 +75,11 @@ function inspectLayout(){
       if(el.id==='clear-search' && other.id==='note-search'){
         check(r.left>=b.right-parseFloat(getComputedStyle(other).paddingRight),'search text obscured');
       } else {
-        check(r.left>=b.right || b.left>=r.right || r.top>=b.bottom || b.top>=r.bottom,'overlap '+name);
+        // Only the visible portions of two different scroll containers can overlap.
+        const bounds=e=>e.closest('.plot-wrap')?.getBoundingClientRect()||{left:0,right:innerWidth};
+        const aClip=bounds(el),bClip=bounds(other);
+        check(Math.max(r.left,b.left,aClip.left,bClip.left)>=Math.min(r.right,b.right,aClip.right,bClip.right)
+          || r.top>=b.bottom || b.top>=r.bottom,'overlap '+name);
       }
     }
     if(el.matches('input,select')){
@@ -108,7 +121,7 @@ async function shell(p,file,width,dark){
   await p.keyboard.press('Enter');
   assert(await p.locator('main#main[tabindex="-1"]').evaluate(el=>document.activeElement===el));
   const nav=pages.map(file=>'nav a[href="'+file+'"]');
-  const order=width<=950?[themeButton,...nav]:[...nav,themeButton];
+  const order=width<=950?[themeButton,'.language',...nav]:[...nav,themeButton,'.language'];
   await p.focus('.brand');
   // Tab may scroll the page after following the skip link. Compare document coordinates.
   const position=selector=>p.locator(selector).evaluate(el=>{
@@ -262,7 +275,8 @@ async function reports(p){
   for(const selector of ['nav','.account','.actions','.skip','.demo','footer']) assert(await p.isHidden(selector),selector);
   assert(await p.isVisible('.comparison-head'));
   assert.equal(await p.locator('.table-responsive').evaluate(el=>getComputedStyle(el).overflow),'visible');
-  assert(await p.evaluate(()=>[...document.querySelectorAll('body,section.panel,th,td,.trend,.trend small')].every(el=>{
+  assert(await p.isHidden('#insights'));
+  assert(await p.evaluate(()=>[...document.querySelectorAll('body,section.panel:not(.graph),th,td,.trend,.trend small')].every(el=>{
     const s=getComputedStyle(el);
     return (el.matches('.trend,.trend small') || s.backgroundColor==='rgb(255, 255, 255)') &&
       s.color==='rgb(19, 42, 57)' && el.getBoundingClientRect().height>0;

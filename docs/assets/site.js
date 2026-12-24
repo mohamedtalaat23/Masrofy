@@ -82,7 +82,7 @@ if (transactions) {
     let visible = 0;
     for (const row of rows) {
       const categoryMatches = !filter.value || row.dataset.category === filter.value;
-      const noteMatches = !query || (row.dataset.note || '').toLowerCase().includes(query);
+      const noteMatches = !query || ((row.dataset.note || '')+' '+row.querySelector('b').textContent).toLowerCase().includes(query);
       row.hidden = !(categoryMatches && noteMatches);
       if (!row.hidden) visible++;
     }

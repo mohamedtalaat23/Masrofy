@@ -17,6 +17,7 @@
 @php($goalForm='goal-'.$goal->id)
 <section class="panel goalpanel">
 @include('progress')
+@include('deadline')
 @if($archive || $goal->isComplete())
 <form action="{{ $archive?'/restore':'/archive' }}" method="post" class="mt-3">@csrf
 <input type="hidden" name="month" value="{{ $month }}">
@@ -24,11 +25,11 @@
 <button class="secondary"><i aria-hidden="true" class="bi bi-{{ $archive?'arrow-counterclockwise':'archive' }}"></i>{{ $archive?'Restore goal':'Archive goal' }}</button>
 </form>
 @else
-<form action="/save" method="post" class="inline">@csrf
+<form action="/save" method="post" class="inline contribution" data-free="{{ $summary['free'] }}" data-days="{{ $summary['days'] }}" data-limit="{{ $goal->target_piastres-$goal->contributions->sum('amount_piastres') }}">@csrf
 @include('keys')
 <input type="hidden" name="goal" value="{{ $goal->id }}">
 <label>Contribution (EGP)<input @include('field',['scope'=>$goalForm,'field'=>'amount']) name="amount" type="number" min=".01" step=".01" max="99999999.99" placeholder="0.00" required value="{{ session('failedForm')===$goalForm?old('amount'):'' }}"></label>
-<button class="primary">Save money</button></form>
+<button class="primary">Save money</button></form><output class="contribution-preview muted mt-2" aria-live="polite"></output>
 @endif
 <details class="mt-3" @if(str_starts_with(session('failedForm',''),$goalForm.'-gift-')) open @endif><summary>Contribution history ({{ $goal->contributions->count() }})</summary>
 @forelse($goal->contributions as $gift)
@@ -40,8 +41,13 @@
 <input type="hidden" name="goal" value="{{ $goal->id }}"><input type="hidden" name="id" value="{{ $gift->id }}">
 <input type="hidden" name="correction_version" value="{{ \App\BudgetCalculator::correctionVersion($gift,$summary['version']) }}">
 <input @include('field',['scope'=>$giftForm,'field'=>'amount']) aria-label="Correct contribution" type="number" required name="amount" min=".01" step=".01" value="{{ session('failedForm')===$giftForm && !$errors->has('stale') ? old('amount') : $decimal($gift->amount_piastres) }}"><button class="secondary">Correct</button></form>
+<a class="danger-link" href="/manage-goal?goal={{ $goal->id }}&amp;gift={{ $gift->id }}">Delete contribution</a>
 @endif
-@empty<p>No contributions yet.</p>@endforelse</details></section>
+@empty<p>No contributions yet.</p>@endforelse</details>
+@unless($archive)
+<a class="manage-link" href="/manage-goal?goal={{ $goal->id }}"><i aria-hidden="true" class="bi bi-pencil"></i>Edit or delete goal</a>
+@endunless
+</section>
 @empty
 <section class="panel">
 @if($archive)
@@ -64,6 +70,7 @@
 <input type="hidden" name="month" value="{{ $month }}">
 <label>Goal name<input @include('field',['scope'=>'create','field'=>'name']) maxlength="50" name="name" required placeholder="e.g. New headphones" value="{{ session('failedForm')==='create'?old('name'):'' }}"></label>
 <label>Target (EGP)<input @include('field',['scope'=>'create','field'=>'amount']) type="number" required name="amount" min=".01" step=".01" max="99999999.99" placeholder="0.00" value="{{ session('failedForm')==='create'?old('amount'):'' }}"></label>
+<label>Deadline (optional)<input @include('field',['field'=>'deadline','scope'=>'create']) type="date" name="deadline" value="{{ session('failedForm')==='create'?old('deadline'):'' }}"></label>
 <button class="primary">Create goal</button></form></section>
 @endif
 </div></div>

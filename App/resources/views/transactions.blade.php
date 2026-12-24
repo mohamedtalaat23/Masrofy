@@ -1,7 +1,9 @@
 @extends('layout')
 @section('title','Transactions')
 @section('heading','Transactions')
-@section('actions')<a class="primary" href="/entry"><i class="bi bi-plus-lg"></i>Add transaction</a>@endsection
+@section('actions')
+<a class="secondary" href="/recurring"><i class="bi bi-arrow-repeat" aria-hidden="true"></i>Recurring</a>
+<a class="secondary" href="/categories">Categories</a><a class="primary" href="/entry"><i class="bi bi-plus-lg"></i>Add transaction</a>@endsection
 @section('content')
 <section class="panel" id="transactions">
 <div class="transaction-tools">
@@ -13,7 +15,7 @@
 </div>
 <div>
 <label for="filter">Category</label>
-<select aria-label="Filter by category" id="filter"><option value="">All categories</option>@foreach($categories as $c)<option value="{{ $c->id }}">{{ $c->name }}</option>@endforeach</select>
+<select aria-label="Filter by category" id="filter"><option value="">All categories</option>@foreach($categories as $c)<option value="{{ $c->id }}" @if($c->user_id) translate="no" @endif>{{ $c->name }}</option>@endforeach</select>
 </div>
 </div>
 <p class="muted" id="match-count" role="status" aria-live="polite"></p>

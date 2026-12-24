@@ -1,0 +1,163 @@
+// All amounts supplied to the report are integer piastres.
+(()=>{
+  const root=document.getElementById('insights');
+  if(!root) return;
+  const {history,labels,daily,bars,current}=JSON.parse(document.getElementById('report-data').textContent);
+  const ar=document.documentElement.lang==='ar';
+  const tr=(en,eg)=>ar?eg:en;
+  const fmt=v=>v==null?'—':(v/100).toLocaleString('en-US',{maximumFractionDigits:2})+tr(' EGP',' جنيه');
+  const colors=['#008868','#8063d4','#d57a29','#267cbb','#c25177','#738436','#008b9c'];
+  function node(parent,tag,cls='',text=''){
+    const n=document.createElement(tag);
+    n.className=cls;
+    n.textContent=text;
+    parent.append(n);
+    return n;
+  }
+  function button(parent,text,fn){
+    const n=node(parent,'button','secondary',text);
+    n.type='button';
+    n.onclick=fn;
+    return n;
+  }
+  function table(parent,titles,rows){
+    const d=node(parent,'details','figures');
+    node(d,'summary','',tr('View figures','شوف الأرقام'));
+    const wrap=node(d,'div','figure-scroll');
+    wrap.tabIndex=0;
+    const grid=node(wrap,'div','figure-grid');
+    grid.setAttribute('role','table');
+    [titles,...rows].forEach((row,i)=>{
+      const line=node(grid,'div','figure-line');
+      line.setAttribute('role','row');
+      row.forEach(val=>node(line,'span','',val).setAttribute('role',i?'cell':'columnheader'));
+    });
+  }
+  function card(title,wide=false){
+    const parent=node(graphs,'section','panel graph'+(wide?' span-wide':''));
+    node(parent,'h3','',title);
+    return parent;
+  }
+  const monthKey=Object.keys(history).at(-1);
+  const names=id=>labels[id][1]?labels[id][0]:(window.masrofyText?.(labels[id][0])??labels[id][0]);
+  const noData=tr('No plan','مفيش خطة');
+  const opts=node(root,'div','between flex-wrap');
+  node(opts,'h2','',tr('Spending insights','تحليل مصاريفك'));
+  const ranges=node(opts,'div','actions');
+  let period=6,category='';
+  for(const n of [3,6,12]){
+    const btn=button(ranges,n+tr(' months',' شهور'),()=>{period=n;render()});
+    btn.dataset.period=n;
+  }
+  const insight=node(root,'p','result mt-3');
+  const graphs=node(root,'div','graph-grid mt-3');
+  function render(){
+    for(const b of ranges.children)b.setAttribute('aria-pressed',Number(b.dataset.period)===period);
+    graphs.replaceChildren();
+    const months=Object.entries(history).slice(-period);
+    const selected=history[monthKey];
+    const groups=Object.entries(selected[3]).sort((a,b)=>b[1]-a[1]);
+    const total=selected[1];
+    const main=card(tr('Where money went','فلوسك راحت فين؟'));
+    const ring=node(main,'div','ring');
+    const center=node(ring,'b','',fmt(total));
+    const stops=[];
+    let angle=0;
+    for(const [i,[id,value]] of groups.entries()){
+      const next=angle+value/total*360;
+      const color=colors[i%colors.length];
+      stops.push(color+' '+angle+'deg '+next+'deg');
+      angle=next;
+      const share=(100*value/total).toFixed(1)+'%';
+      const b=button(main,names(id)+' · '+share,()=>{category=id;render();graphs.querySelector('.series-selector [aria-pressed=true]')?.focus()});
+      b.classList.add('slice-label');
+      b.style.setProperty('--bar',color);
+      b.title=names(id)+' · '+fmt(value);
+      b.onmouseenter=b.onfocus=()=>center.textContent=fmt(value);
+      b.onmouseleave=b.onblur=()=>center.textContent=fmt(total);
+    }
+    if(stops.length)ring.style.background='conic-gradient('+stops.join(',')+')';
+    else node(main,'p','muted',tr('No expenses this month.','مفيش مصاريف الشهر ده.'));
+    table(main,[tr('Category','الفئة'),tr('Spent','المصروف')],groups.map(([id,v])=>[names(id),fmt(v)]));
+    const trend=card(tr('Spending trend','تغيّر المصاريف'));
+    const filters=node(trend,'div','actions series-selector');
+    for(const id of ['',...Object.keys(labels)]){
+      const b=button(filters,id?names(id):tr('All categories','كل الفئات'),()=>{
+        category=id;render();graphs.querySelector('.series-selector [aria-pressed=true]').focus();
+      });
+      b.setAttribute('aria-pressed',category===id);
+    }
+    const series=months.map(([,m])=>[m?(category?m[3][category]??0:m[1]):null]);
+    const monthLabels=months.map(([m])=>m+(m===current?' *':''));
+    const expense=tr('Expenses','المصاريف');
+    plot(trend,monthLabels,series,[expense],true);
+    const monthly=card(tr('Monthly comparison','مقارنة الشهور'),true);
+    plot(monthly,monthLabels,months.map(([,m])=>m?m.slice(0,3):[null,null,null]),[tr('Income','الدخل'),expense,tr('Savings','التحويش')]);
+    const progress=card(tr('Reserves used and active goals','استهلاك المبالغ المحجوزة وأهدافك الحالية'));
+    const progressRows=[];
+    for(const [type,name,value,target] of bars){
+      const title=(type==='Goal'?tr('Goal','هدف'):tr('Reserve','محجوز'))+' · '+(root.hasAttribute('data-tour')?window.masrofyText(name):name);
+      const pct=Math.floor(value*100/target);
+      const line=button(progress,title+' · '+pct+'%',()=>{line.nextElementSibling.hidden=!line.nextElementSibling.hidden});
+      line.className='meter-label';
+      line.title=fmt(value)+' / '+fmt(target);
+      line.style.setProperty('--pct',pct+'%');
+      node(progress,'p','muted',line.title).hidden=true;
+      progressRows.push([title,fmt(value),fmt(target)]);
+    }
+    if(!bars.length) node(progress,'p','muted',tr('No reserves or active goals.','مفيش مبالغ محجوزة أو أهداف حالية.'));
+    table(progress,[tr('Name','الاسم'),tr('Used or saved','المصروف أو المتحوّش'),tr('Planned','المخطط')],progressRows);
+    const day=card(tr('Daily spending vs. guide','المصروف اليومي مقارنة بالحد المقترح'));
+    node(day,'p','muted',tr('Excludes reserve coverage. ≈ marks an estimated guide.','المبالغ المغطاة من الحجز مش محسوبة. ≈ معناها إن الحد تقديري.'));
+    plot(day,daily.map(d=>d[0].slice(-2)+(d[3]?' ≈':'')),daily.map(d=>d.slice(1,3)),[tr('Spent','المصروف'),tr('Original guide','الحد الأصلي')]);
+    const latest=series.at(-1)[0],prior=series.at(-2)?.[0];
+    const gap=prior==null?noData:fmt(Math.abs(latest-prior))+(latest>prior?tr(' more',' زيادة'):latest<prior?tr(' less',' أقل'):tr(' change',' فرق'));
+    insight.textContent=(category?names(category):expense)+' · '+fmt(latest)+' · '+tr('vs. previous month: ','مقارنة بالشهر اللي فات: ')+gap+
+      (monthKey===current?tr(' · * Month to date',' · * لحد النهارده'):'')+
+      (groups.length?tr(' · Largest category: ',' · أكبر فئة: ')+names(groups[0][0]):'');
+  }
+  function plot(card,labels,series,titles,line=false){
+    const legend=node(card,'div','plot-legend');
+    titles.forEach((t,i)=>node(legend,'span','',t).style.setProperty('--bar',colors[i]));
+    const tip=node(card,'output','plot-tip');
+    const wrap=node(card,'div','plot-wrap');
+    wrap.dir='ltr';
+    const grid=node(wrap,'div','plot');
+    grid.style.minWidth=series.length*58+'px';
+    const max=Math.max(1,...series.flat().filter(Number.isFinite));
+    const coords=[];
+    const rows=[];
+    series.forEach((values,i)=>{
+      const missing=values[0]===null;
+      const label=labels[i];
+      const text=label+' · '+(missing?noData:values.map((v,j)=>titles[j]+' '+fmt(v)).join(' · '));
+      const point=button(grid,'',()=>tip.textContent=text);
+      point.className='plot-point';
+      point.title=text;
+      point.setAttribute('aria-label',text);
+      point.onfocus=point.onmouseenter=point.onclick;
+      node(point,'small','',label);
+      if(missing)node(point,'span','gap-marker','—');
+      else values.forEach((v,j)=>{
+        const bar=node(point,'i',line?'dot':'column');
+        bar.style.background=colors[j];
+        bar.style.setProperty('--y',(v/max*100)+'%');
+      });
+      coords.push(missing?null:[(i+.5)*100/series.length,100-values[0]/max*100]);
+      rows.push([label,...values.map(v=>v==null?noData:fmt(v))]);
+      if(i===series.length-1)tip.textContent=text;
+    });
+    if(line){
+      const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
+      svg.setAttribute('viewBox','0 0 100 100');
+      svg.setAttribute('preserveAspectRatio','none');
+      const path=document.createElementNS(ns,'path');
+      path.setAttribute('d',coords.map((point,i)=>point?((coords[i-1]?'L':'M')+point.join(',')):'').join(' '));
+      path.setAttribute('stroke',colors[0]);path.setAttribute('stroke-width','3');path.setAttribute('vector-effect','non-scaling-stroke');path.setAttribute('fill','none');
+      svg.append(path);grid.append(svg);
+    }
+    requestAnimationFrame(()=>wrap.scrollLeft=wrap.scrollWidth);
+    table(card,[tr('Period','الفترة'),...titles],rows);
+  }
+  render();
+})();

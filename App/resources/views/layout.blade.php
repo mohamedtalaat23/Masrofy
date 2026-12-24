@@ -11,9 +11,11 @@ try {
 </script>
 <link href="/assets/bootstrap.min.css" rel="stylesheet">
 <link href="/assets/icons.css" rel="stylesheet">
-<link href="/assets/site.css?v=7" rel="stylesheet">
+<link href="/assets/site.css?v=10" rel="stylesheet">
 <link href="/assets/mark.svg" rel="icon">
-<script src="/assets/site.js?v=7" defer></script>
+<link rel="stylesheet" href="/assets/language.css">
+<script src="/assets/language.js"></script>
+<script src="/assets/site.js?v=10" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -27,8 +29,9 @@ try {
 </nav>
 <div class="account">
 @include('theme')
+<a class="bell theme-toggle-link" href="/alerts" title="Notifications" aria-label="Notifications"><i class="bi bi-bell" aria-hidden="true"></i>@if($unread??0)<span>{{ $unread>99?'99+':$unread }}</span>@endif</a>
 <form action="/logout" method="post" class="account">@csrf
-<span class="avatar" title="{{ auth()->user()->name }}">{{ mb_strtoupper(mb_substr(auth()->user()->name,0,1)) }}</span>
+<a class="avatar" href="/settings" aria-label="Account settings" title="Account settings" @if($page==='settings') aria-current="page" @endif>{{ mb_strtoupper(mb_substr(auth()->user()->name,0,1)) }}</a>
 <button class="plain" title="Sign out" aria-label="Sign out"><i class="bi bi-box-arrow-right"></i></button></form>
 </div>
 </div></header>

@@ -42,7 +42,7 @@ assert(/^http:\/\/127\.0\.0\.1:\d+$/.test(base));
       await size(width);
       const compact=width<=950;
       await p.waitForFunction(s=>document.querySelector('.top').lastElementChild.matches(s),compact?'nav':'.account');
-      const account=['.theme-toggle','form.account button'];
+      const account=['.theme-toggle','.language','.bell','.avatar','form.account button'];
       const links=[1,2,3,4,5].map(n=>'nav a:nth-child('+n+')');
       await p.focus('.brand');
       for(const selector of (compact?[...account,...links]:[...links,...account])) await tab(selector);
@@ -137,7 +137,7 @@ assert(/^http:\/\/127\.0\.0\.1:\d+$/.test(base));
     await p.fill('#preview-note','Keep this');
     const key=await p.inputValue('#calculator [name=key]');
     await p.click('#calculator .primary');
-    assert(await p.isVisible('#preview[open] .alert-danger'));
+    await p.waitForSelector('#preview[open] .alert-danger');
     assert.equal(await p.inputValue('#preview-amount'),'2400');
     assert.equal(await p.inputValue('#preview-note'),'Keep this');
     assert.notEqual(await p.inputValue('#calculator [name=key]'),key);
@@ -222,6 +222,11 @@ assert(/^http:\/\/127\.0\.0\.1:\d+$/.test(base));
       await p.fill('#reserve',reserve);
       await p.fill('#label',label);
       await p.click('form.stack button');
+      if(opening==='299.95'){
+        assert.match(await p.innerText('.alert-danger'),/Total shortfall of EGP 0\.05/);
+        await p.check('#shortfall');
+        await p.click('form.stack button');
+      }
       await p.waitForSelector('.hero');
     }
     for(const zero of [true,false]){

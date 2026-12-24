@@ -13,6 +13,8 @@ try {
 <link href="assets/site.css?v=7" rel="stylesheet">
 <style>.brand,nav a,.guide a,.between a{min-width:44px;min-height:44px;align-content:center}</style>
 <link href="assets/mark.svg" rel="icon">
+<link rel="stylesheet" href="assets/language.css">
+<script src="assets/language.js"></script>
 <script src="assets/site.js?v=7" defer></script>
 </head>
 <body>
@@ -30,7 +32,7 @@ try {
 <button type="button" class="theme-toggle" aria-label="Dark mode" aria-pressed="false" title="Switch to dark mode">
     <i class="bi bi-moon-stars" aria-hidden="true"></i>
     <i class="bi bi-sun" aria-hidden="true"></i>
-</button>
+</button><button class="language" type="button" translate="no">مصري</button>
 </div>
 </div></header>
 <main class="wrap" id="main" tabindex="-1">
@@ -128,6 +130,9 @@ try {
 <tr><td>2026-12-12</td><td>Food</td><td>Groceries</td><td class="text-end">260</td></tr>
 <tr><td>2026-12-06</td><td>Books</td><td>Course books</td><td class="text-end">310</td></tr>
 </tbody></table></div></section>
+<section class="mt-4" id="insights" data-tour translate="no"></section>
+<script id="report-data" type="application/json">{"history": {"2026-01": null, "2026-02": null, "2026-03": null, "2026-04": null, "2026-05": null, "2026-06": null, "2026-07": null, "2026-08": null, "2026-09": null, "2026-10": null, "2026-11": [0, 0, 340000, {}], "2026-12": [50000, 100000, 0, {"1": 34500, "2": 31000, "3": 18500, "4": 16000}]}, "labels": {"1": ["Food", false], "2": ["Books", false], "3": ["Shopping", false], "4": ["Entertainment", false]}, "daily": [["2026-12-01", 0, 5483, true], ["2026-12-02", 0, 7333, true], ["2026-12-03", 0, 7586, true], ["2026-12-04", 0, 7857, true], ["2026-12-05", 0, 8148, true], ["2026-12-06", 31000, 8461, true], ["2026-12-07", 0, 7560, true], ["2026-12-08", 0, 7875, true], ["2026-12-09", 0, 8217, true], ["2026-12-10", 0, 8590, true], ["2026-12-11", 0, 9000, true], ["2026-12-12", 26000, 9450, true], ["2026-12-13", 0, 8578, true], ["2026-12-14", 0, 9055, true], ["2026-12-15", 0, 9588, true], ["2026-12-16", 0, 10187, true], ["2026-12-17", 18500, 10866, true], ["2026-12-18", 0, 10321, true], ["2026-12-19", 16000, 11115, true], ["2026-12-20", 0, 10708, true], ["2026-12-21", 8500, 11681, true], ["2026-12-22", 0, 12000, false]], "bars": [["Reserve", "Campus transport", 0, 30000], ["Goal", "New laptop", 100000, 500000], ["Goal", "Summer trip", 240000, 400000]], "current": "2026-12"}</script>
+<link rel="stylesheet" href="assets/charts.css"><script defer src="assets/charts.js"></script>
 <footer class="panel mt-4 d-print-none">
 <p><strong>Read-only preview</strong> · Explore Nour Hassan’s fictional budget. You can switch themes, try the calculator, search transaction notes, filter by category and print the report.</p>
 <p class="muted mt-2">Use the full Laravel app to sign in, save, edit or delete data, record purchases, archive or restore goals, export CSV or switch report months.</p>

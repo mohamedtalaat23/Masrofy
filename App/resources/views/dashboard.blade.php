@@ -7,6 +7,13 @@
 @endsection
 @section('content')
 @include('availability')
+@if(count($warnings??[]))
+<section class="panel mb-3 notices"><div class="between"><h2>Budget alerts</h2><a href="/alerts">View notifications</a></div>
+@foreach(collect($warnings)->unique('kind') as $notice)
+@include('notice',$notice)
+@endforeach
+</section>
+@endif
 <div class="grid2">
 <div @class(['hero','wide-figures'=>max(strlen($money($summary['free'])),strlen($money($summary['cash'])),strlen($money($summary['reserve'])))>7])>
 <div class="between"><span>Available to spend</span><span class="days">{{ $summary['days'] }} {{ Str::plural('day',$summary['days']) }} left</span></div>
@@ -43,7 +50,7 @@
 <input type="hidden" name="source" value="calculator">
 <input type="hidden" name="date" value="{{ $today->toDateString() }}">
 <label>Purchase amount (EGP)<input @include('field',['field'=>'amount','scope'=>'preview']) autofocus required name="amount" type="text" inputmode="decimal" placeholder="0.00" value="{{ $recover?old('amount'):'' }}"></label>
-<label>Category<select @include('field',['field'=>'category','scope'=>'preview']) name="category">@foreach($categories->where('kind','expense') as $c)<option value="{{ $c->id }}" @selected($recover && old('category')==$c->id)>{{ $c->name }}</option>@endforeach</select></label>
+<label>Category<select @include('field',['field'=>'category','scope'=>'preview']) name="category">@foreach($categories->where('kind','expense') as $c)<option value="{{ $c->id }}" @if($c->user_id) translate="no" @endif @selected($recover && old('category')==$c->id)>{{ $c->name }}</option>@endforeach</select></label>
 <label>Description (optional)<input @include('field',['field'=>'note','scope'=>'preview']) name="note" maxlength="120" value="{{ $recover?old('note'):'' }}"></label>
 <div class="result" tabindex="0" role="group" aria-label="Purchase estimate" aria-live="polite"></div>
 @if($recover && $errors->has('shortfall'))
