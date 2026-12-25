@@ -1,7 +1,7 @@
 <?php
 namespace App\Http\Controllers;
 
-use App\{Analytics,StudentDay};
+use App\{Analytics,Planning,StudentDay};
 use App\BudgetCalculator as Calc;
 use App\ExpenseCsv;
 use App\Models\{User,Category};
@@ -77,19 +77,23 @@ class Budget {
         $today=StudentDay::date($r->user());
         $months=$r->user()->plans()->orderByDesc('month_start')->get();
         $month=$today->format('Y-m-01');
-        if($page==='reports'){
+        if(in_array($page,['reports','transactions'])){
             // Validate the original query before Laravel's trimming can turn " csv " into "csv".
             parse_str($r->server('QUERY_STRING',''),$query);
             $format=$query['format']??'';
-            abort_unless(in_array($format,['','csv'],true),422);
+            abort_unless(in_array($format,$page==='reports'?['','csv']:[''],true),422);
             if(isset($query['month'])){
                 abort_if(validator($query,['month'=>'required|string|date_format:Y-m-01'])->fails(),422);
                 $month=$query['month'];
             }
         }
         $plan=$months->firstWhere('month_start',$month);
+        if($page==='transactions' && !$plan && !$r->has('month') && $months->isNotEmpty()){
+            $plan=$months->first();
+            $month=$plan->month_start;
+        }
         if(!$plan && $page!=='plan'){
-            if($page==='reports' && ($format==='csv' || $r->filled('month'))) abort(404);
+            if(in_array($page,['reports','transactions']) && ($format==='csv' || $r->filled('month'))) abort(404);
             return redirect('/plan');
         }
         $money=[Calc::class,'egp'];
@@ -122,6 +126,10 @@ class Budget {
             return view('reports',compact('analytics','today','months','month','plan','summary','page','money','expenses','previousMonth','comparison'));
         }
         $decimal=fn($n)=>number_format($n/100,2,'.','');
+        if($page==='limits'){
+            $limits=Planning::limits($r->user(),$plan);
+            return view('limits',compact('today','month','plan','summary','page','limits'));
+        }
         if($page==='plan'){
             $carry=$plan ? null : $this->rollover($r->user(),$month);
             return view('plan',compact('today','month','plan','summary','page','money','decimal','carry'));
@@ -146,7 +154,12 @@ class Budget {
         $goals=$archive
             ? $goalQuery->whereNotNull('archived_at')->latest('archived_at')->get()
             : $goalQuery->whereNull('archived_at')->orderBy('id')->get();
-        return view($page,compact('occurrence','today','months','month','plan','categories','goals','archive','entries','entry','summary','page','money','decimal'));
+        $extra=[];
+        if($page==='dashboard'){
+            $extra=['limits'=>Planning::limits($r->user(),$plan),'todaySpending'=>Planning::today($plan,$today,$summary),
+                'forecast'=>Planning::forecast($r->user(),$today,$summary)];
+        }
+        return view($page,compact('occurrence','today','months','month','plan','categories','goals','archive','entries','entry','summary','page','money','decimal')+$extra);
     }
 
     public function write(Request $r,string $action){

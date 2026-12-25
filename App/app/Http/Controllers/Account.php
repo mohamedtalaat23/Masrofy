@@ -2,8 +2,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\{User,Category};
-use App\StudentDay;
-use Illuminate\Support\Facades\{Auth,Hash,DB,Mail,Password};
+use App\{AccountData,StudentDay};
+use Illuminate\Support\Facades\{Auth,Hash,DB,Mail,Password,URL};
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Auth\Events\PasswordReset;
@@ -26,15 +26,25 @@ class Account {
         if(!Auth::attempt($data)) return back()->withErrors(['email'=>'Email or password is incorrect.'])->onlyInput('email');
         $r->session()->forget('demoDay');
         $r->session()->regenerate();
+        $intended=$r->session()->pull('url.intended');
+        if(is_string($intended)){
+            $path=parse_url($intended,PHP_URL_PATH);
+            $query=parse_url($intended,PHP_URL_QUERY);
+            if(is_string($path) && preg_match('~^/verify-email/\d+/[a-f0-9]{40}$~D',$path) && is_string($query)){
+                return redirect($path.'?'.$query);
+            }
+        }
         return redirect('/');
     }
     public function register(Request $r){
         $d=$r->validate(['name'=>'required|string|max:60','email'=>'required|email|max:255|unique:users']+$this->passwordRules());
         $d['password']=Hash::make($d['password']);
-        Auth::login(User::create($d));
+        $user=new User($d);
+        $user->forceFill(['verification_required'=>true])->save();
+        Auth::login($user);
         $r->session()->forget('demoDay');
         $r->session()->regenerate();
-        return redirect('/plan');
+        return $this->sendVerification($r,$user);
     }
     public function logout(Request $r){
         Auth::logout();
@@ -46,9 +56,53 @@ class Account {
     public function settings(Request $r){
         return view('settings',['page'=>'settings','today'=>StudentDay::date($r->user())]);
     }
+    public function verificationNotice(Request $r){
+        if(StudentDay::isSimulated($r->user()) || $r->user()->hasVerifiedEmail()) return redirect('/');
+        return view('verify-email',['today'=>StudentDay::date($r->user())]);
+    }
+    private function mailAvailable(): bool {
+        return app()->environment('local','testing') || !in_array(config('mail.default'),['log','array']);
+    }
+    private function sendVerification(Request $r,User $user){
+        if(!$this->mailAvailable()){
+            return redirect('/verify-email')->withErrors(['budget'=>'We could not send your verification email. Try again later.']);
+        }
+        $relative=URL::temporarySignedRoute('verification.verify',now()->addHour(),[
+            'id'=>$user->id,'hash'=>sha1($user->email),
+        ],absolute:false);
+        $url=rtrim(config('app.url'),'/').$relative;
+        $ar=$r->cookie('masrofy_lang')==='ar';
+        try {
+            Mail::raw($ar?"أكّد إيميل حساب مصروفي من اللينك ده خلال ٦٠ دقيقة:\n\n$url":"Verify your Masrofy email within 60 minutes by opening this link:\n\n$url",
+                fn($message)=>$message->to($user->email)->subject($ar?'أكّد إيميل مصروفي':'Verify your Masrofy email'));
+        } catch(\Symfony\Component\Mailer\Exception\TransportExceptionInterface $error){
+            report($error);
+            return redirect('/verify-email')->withErrors(['budget'=>'We could not send your verification email. Try again later.']);
+        }
+        $localLog=app()->environment('local') && config('mail.default')==='log';
+        return redirect('/verify-email')->with('ok',$localLog
+            ? 'Local demo mode. The verification link goes to the private Laravel mail log.'
+            : 'Verification email sent. Check your inbox and spam folder.');
+    }
+    public function resend(Request $r){
+        $user=$r->user();
+        abort_if(StudentDay::isSimulated($user),403);
+        if($user->hasVerifiedEmail()) return redirect('/settings');
+        return $this->sendVerification($r,$user);
+    }
+    public function verify(Request $r,string $id,string $hash){
+        $user=$r->user();
+        abort_unless((string)$user->id===$id && !StudentDay::isSimulated($user),403);
+        DB::transaction(function() use($user,$hash){
+            $fresh=User::lockForUpdate()->findOrFail($user->id);
+            abort_unless(hash_equals(sha1($fresh->email),$hash),403);
+            if(!$fresh->hasVerifiedEmail()) $fresh->markEmailAsVerified();
+        });
+        return redirect('/')->with('ok','Email verified.');
+    }
     public function profile(Request $r){
         try {
-            DB::transaction(function() use($r){
+            $changed=DB::transaction(function() use($r){
                 $user=User::lockForUpdate()->findOrFail($r->user()->id);
                 $rules=['name'=>'required|string|max:60'];
                 if(!StudentDay::isSimulated($user)){
@@ -56,16 +110,54 @@ class Account {
                     if($r->email!==$user->email) $rules['current_password']=$this->currentPassword($user);
                 }
                 $data=$r->validate($rules);
-                if(isset($data['email']) && $data['email']!==$user->email){
+                $changed=isset($data['email']) && $data['email']!==$user->email;
+                if($changed){
                     Password::broker()->deleteToken($user);
+                    $user->forceFill(['email_verified_at'=>null,'verification_required'=>true]);
                 }
                 $user->update(collect($data)->only('name','email')->all());
+                return $changed;
             });
         } catch(ValidationException $error){
             $r->session()->flash('failedForm','profile');
             throw $error;
         }
+        if($changed) return $this->sendVerification($r,$r->user()->fresh());
         return redirect('/settings')->with('ok','Profile updated.');
+    }
+    public function export(Request $r){
+        abort_if(StudentDay::isSimulated($r->user()),403);
+        try {
+            $data=DB::transaction(function() use($r){
+                $user=User::lockForUpdate()->findOrFail($r->user()->id);
+                $r->validate(['current_password'=>$this->currentPassword($user)]);
+                return AccountData::export($user);
+            });
+        } catch(ValidationException $error){
+            $r->session()->flash('failedForm','export');
+            throw $error;
+        }
+        return response()->json($data,200,[
+            'Content-Disposition'=>'attachment; filename="masrofy-personal-data.json"',
+            'Cache-Control'=>'private, no-store',
+        ],JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
+    }
+    public function deleteAccount(Request $r){
+        abort_if(StudentDay::isSimulated($r->user()),403);
+        try {
+            DB::transaction(function() use($r){
+                $user=User::lockForUpdate()->findOrFail($r->user()->id);
+                $r->validate(['current_password'=>$this->currentPassword($user),'confirm_delete'=>'accepted']);
+                AccountData::delete($user);
+            });
+        } catch(ValidationException $error){
+            $r->session()->flash('failedForm','delete-account');
+            throw $error;
+        }
+        Auth::logout();
+        $r->session()->invalidate();
+        $r->session()->regenerateToken();
+        return redirect('/login')->with('ok','Your account and personal budget data have been deleted.');
     }
     public function password(Request $r){
         abort_if(StudentDay::isSimulated($r->user()),403);
@@ -86,6 +178,7 @@ class Account {
     }
     public function forgot(Request $r){
         $credentials=$r->validate(['email'=>'required|email|max:255']);
+        if(!$this->mailAvailable()) return redirect('/forgot-password')->withErrors(['budget'=>'Password recovery email is temporarily unavailable. Try again later.']);
         try {
             Password::sendResetLink($credentials,function(User $user,string $token){
                 if(StudentDay::isSimulated($user)) return;

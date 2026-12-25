@@ -24,7 +24,7 @@ InfinityFree runs the PHP application and hosts its MySQL database. The separate
 
 The [GitHub Actions workflow](https://github.com/mohamedtalaat23/Masrofy/blob/main/.github/workflows/deploy-infinityfree.yml) updates an **existing** InfinityFree installation. A push to `main` triggers it when files under `App/`, the [deployment script](https://github.com/mohamedtalaat23/Masrofy/blob/main/.github/deploy_infinityfree.py) or the workflow itself change. README-only edits skip this deployment.
 
-1. **Check the code.** The runner sets up PHP 8.4, installs the locked Composer dependencies, runs the money and migration tests, and checks PHP syntax.
+1. **Check the code.** The runner sets up PHP 8.4, installs the locked Composer dependencies, runs the money, HTML, planning and migration tests, and checks PHP syntax.
 2. **Check the database schema.** The script compares migration files with the server copies. If they differ, the automatic run stops before upload. Back up the database, apply the required changes through phpMyAdmin, then run **Deploy Masrofy to InfinityFree** manually on `main` with `migrations_applied` selected. The workflow does not run production migrations.
 3. **Transfer changes.** The script reads FTP credentials from GitHub Actions secrets, connects over encrypted FTPS and syncs changed application files to `/htdocs`. It reads uploads back to verify them, removes obsolete managed files and records the deployed commit and file hashes. The server’s `.env`, runtime storage and hosting rules stay in place.
 4. **Check the live app.** The workflow requests `/login`. An HTTP 5xx response fails the job. A connection failure produces a warning and can leave the run green. After the transfer finishes, open the live link, try the demo, check **Reports** and sign out. A visitor may see a temporary error while files are being replaced.
@@ -98,20 +98,33 @@ For example, after 80 EGP of ordinary spending, confirm a 350 EGP fare against 3
 
 Keep `php artisan schedule:work` running in a separate terminal for unattended hourly checks. On a server, Laravel’s scheduler can instead run through `php artisan schedule:run` every minute. Run `php artisan masrofy:daily` for one immediate check. The app catches up when opened. Days without a recorded guide remain estimates. Only accounts explicitly marked as demos expire after 48 hours without activity. The demo’s simulated budget date has no effect on this clock. Cleanup leaves registered accounts and unmarked legacy records alone.
 
+`php artisan masrofy:status` reports the mail transport and last successful maintenance run. InfinityFree's [free plan disables cron](https://forum.infinityfree.com/t/cron-job-feature-is-now-disabled/80495/), so ordinary visits catch up the live app.
+
+### Account verification and budgeting updates
+
+The updated source includes signed email verification for new accounts and changed addresses, password-protected personal JSON export, confirmed account deletion, category limits, today's allowance tracker, recurring-entry forecasting and historical transaction filters. Apply the migration and configure an [external SMTP provider](https://forum.infinityfree.com/t/emails-from-my-website-arent-working/49242/1) before deploying mandatory verification. The [project README](../README.md#account-verification-and-planning-tools) describes the calculations, test setup and live mail prerequisites.
+
 ## Automated checks
 
-Run all **fifteen automated suites** (three PHP and twelve browser suites) from [Masrofy/App/](../App/) with Composer dependencies installed. The PHP checks cover integer-piastre calculations, rounding, CSV formatting, comparison baselines, HTML rendering, form submission and migration rollback protection.
+Run the four PHP suites and browser suites from [Masrofy/App/](../App/) with Composer dependencies installed. The PHP checks cover money, HTML rendering, form submission, verification, planning, personal data and migration rollback protection.
 
 ```powershell
 php tests/money.php
+php tests/html.php
+php tests/migrations.php
+php tests/planning.php
 ```
 
-Browser checks require Node.js, the `playwright` package available to Node and Google Chrome. **The eleven Laravel browser scripts write records.** Use an isolated Laravel server with `DEMO_ENABLED=true`, a separate test key and isolated storage, plus a migrated, disposable SQLite database. Leave your local `.env`, application keys and non-disposable databases untouched.
+Browser checks require Node.js, the `playwright` package available to Node and Google Chrome. **The Laravel browser scripts write records.** Use an isolated Laravel server with `DEMO_ENABLED=true`, a separate test key and isolated storage, plus a migrated, disposable SQLite database. Leave your local `.env`, application keys and non-disposable databases untouched.
+
+Configure the isolated server's mail log and set `MASROFY_TEST_LOG` to its absolute path so browser tests that register accounts can retrieve their signed verification links. Set `APP_URL` to the actual test server origin.
 
 The example uses `http://127.0.0.1:8787` for the isolated server. Substitute its actual port and omit the trailing slash. Batches 4 and 6 call PHP on `PATH` with PDO SQLite and insert historical test records directly. Set `MASROFY_BATCH4_DB` to the **absolute path of the same disposable SQLite file the server uses**. Allow a minute between repeated runs for the guest limit of 12 login, registration or demo requests per minute.
 
 ```powershell
+$env:MASROFY_TEST_LOG = Read-Host 'Absolute path to the isolated storage/logs/laravel.log'
 node tests/check.cjs http://127.0.0.1:8787
+node tests/planning-browser.cjs http://127.0.0.1:8787
 node tests/archive.cjs http://127.0.0.1:8787
 node tests/batch1.cjs http://127.0.0.1:8787
 Start-Sleep -Seconds 60
@@ -178,4 +191,4 @@ node tests/batch10.cjs http://127.0.0.1:8787
 composer audit --locked
 ```
 
-Schedule creation uses an owner-scoped submission key to prevent replay. The migration keeps prior schedule IDs and data. A previously authenticated legacy demo keeps its simulated date across the web app and background checks. Its legacy marker does not enable automatic deletion. Before upgrading an installed database, retain a backup. The three feature migrations reject rollback when dropping their fields or tables would discard student data or reactivate deleted savings.
+Schedule creation uses an owner-scoped submission key to prevent replay. The migration keeps prior schedule IDs and data. A previously authenticated legacy demo keeps its simulated date across the web app and background checks. Its legacy marker does not enable automatic deletion. Before upgrading an installed database, retain a backup. The feature migrations reject rollback when dropping their fields or tables would discard student data or reactivate deleted savings.

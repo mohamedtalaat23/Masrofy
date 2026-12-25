@@ -375,7 +375,63 @@ The deadline field must be a valid date.|اختار تاريخ صحيح.
 Expenses only|المصاريف بس
 New password confirmation|تأكيد كلمة السر الجديدة
 Contributions|المبالغ اللي وفّرتها
-Overview of your budget|ملخص ميزانيتك`.split('\n').map(row=>row.split('|')));
+Overview of your budget|ملخص ميزانيتك
+Verify your email|أكّد إيميلك
+Check your inbox|راجع رسايل الإيميل
+Open the verification link sent to|افتح لينك التأكيد اللي اتبعت لـ
+to confirm your address. The link expires in 60 minutes.|عشان تأكّد إيميلك. اللينك صالح لمدة ٦٠ دقيقة.
+If it has expired or you cannot find it, request another link. Sign in first if you open the link on another device.|لو اللينك انتهت صلاحيته أو مش لاقيه، اطلب لينك تاني. سجّل دخول الأول لو هتفتح اللينك على جهاز تاني.
+Resend verification email|ابعت إيميل التأكيد تاني
+Email verified.|تم تأكيد الإيميل.
+Verification email sent. Check your inbox and spam folder.|بعتنا إيميل التأكيد. راجع رسايل الإيميل والرسائل غير المرغوب فيها.
+We could not send your verification email. Try again later.|مقدرناش نبعت إيميل التأكيد. جرّب تاني بعد شوية.
+Password recovery email is temporarily unavailable. Try again later.|استرجاع كلمة السر بالإيميل مش متاح دلوقتي. جرّب تاني بعد شوية.
+Local demo mode. The verification link goes to the private Laravel mail log.|وضع التجربة المحلي. لينك التأكيد موجود في سجل البريد الخاص.
+Personal data|البيانات الشخصية
+Download personal data|نزّل بياناتك الشخصية
+Download a JSON copy of your profile, budget history, goals, categories, limits, recurring entries and notifications.|نزّل نسخة JSON من بيانات حسابك والميزانية والأهداف والفئات والحدود والمعاملات المتكررة والتنبيهات.
+Delete account|امسح الحساب
+Permanently delete your account and all its personal budget history. Download your data first if you want to keep a copy.|امسح حسابك وكل بيانات ميزانيتك نهائيًا. نزّل بياناتك الأول لو عايز تحتفظ بنسخة.
+I understand that my account and budget data will be permanently deleted.|فاهم إن حسابي وبيانات ميزانيتي هيتمسحوا نهائيًا.
+Permanently delete account|امسح الحساب نهائيًا
+Your account and personal budget data have been deleted.|مسحنا حسابك وبيانات ميزانيتك الشخصية.
+Category spending limits|حدود الصرف حسب الفئة
+Set a spending target for each expense category. Limits track spending, including reserve expenses, without moving or locking any money. Enter zero to remove a limit.|حدد هدف صرف لكل فئة مصاريف. الحدود بتتابع الصرف بما فيه المصاريف من الاحتياطي من غير ما تحجز فلوس. اكتب صفر عشان تشيل الحد.
+Monthly limit (EGP)|الحد الشهري بالجنيه
+Monthly category limit|الحد الشهري للفئة
+Save limit|احفظ الحد
+Category limit updated.|حدّثنا حد الصرف.
+Restore this category before setting a limit.|رجّع الفئة دي الأول قبل ما تحط حد.
+The month changed. Review your category limits.|الشهر اتغيّر. راجع حدود الصرف.
+Archived category. Restore it to set a new limit.|الفئة في الأرشيف. رجّعها عشان تحط حد جديد.
+Manage limits|عدّل حدود الصرف
+Set monthly spending targets for your expense categories.|حدد حدود شهرية لفئات مصاريفك.
+Today's spending|صرف النهارده
+Spending from available money, including any uncovered reserve expenses.|الصرف من الفلوس المتاحة، بما فيها الجزء اللي الاحتياطي مغطّاهوش.
+Starting daily guide|المقترح في بداية اليوم
+Spent today|صرفت النهارده
+Total spent today|إجمالي صرف النهارده
+Spent from available money|الصرف من الفلوس المتاحة
+Left within today's guide|فاضل من مقترح النهارده
+Estimated starting guide.|المقترح في بداية اليوم تقديري.
+Month-end forecast|توقّع نهاية الشهر
+Estimate if pending and scheduled entries through month-end are confirmed as ordinary transactions.|تقدير لو أكّدت كل المعاملات المستنية والمجدولة لآخر الشهر كمعاملات عادية.
+Expected income|الدخل المتوقع
+Expected entries|المعاملات المتوقعة
+Expected expenses|المصاريف المتوقعة
+Projected closing cash|الرصيد المتوقع آخر الشهر
+Projected available money|الفلوس المتاحة المتوقعة
+Daily guide after expected expenses|المقترح اليومي بعد المصاريف المتوقعة
+Excludes other future purchases and savings. The adjusted daily guide excludes expected income until it arrives.|الحسبة من غير أي مشتريات أو تحويش تاني. المقترح اليومي المعدّل مش بيحسب الدخل المتوقع لحد ما يوصلك.
+Past month history is read-only.|تقدر تشوف معاملات الشهور اللي فاتت بس.
+Month|الشهر
+Type|النوع
+All types|كل الأنواع
+From date|من تاريخ
+To date|لحد تاريخ
+Minimum amount (EGP)|أقل مبلغ بالجنيه
+Maximum amount (EGP)|أكبر مبلغ بالجنيه
+Reset filters|امسح الفلاتر`.split('\n').map(row=>row.split('|')));
   const dates=Object.create(null);
   'January February March April May June July August September October November December Sunday Monday Tuesday Wednesday Thursday Friday Saturday'.split(' ').forEach((w,i)=>{
     dates[w]=dates[w.slice(0,3)]='يناير فبراير مارس أبريل مايو يونيو يوليو أغسطس سبتمبر أكتوبر نوفمبر ديسمبر الأحد الاتنين التلات الأربعاء الخميس الجمعة السبت'.split(' ')[i];
@@ -384,6 +440,9 @@ Overview of your budget|ملخص ميزانيتك`.split('\n').map(row=>row.spli
     if(!ar || !s) return s;
     s=s.replace(/\s+/g,' ').trim();
     if(dictionary.has(s)) return dictionary.get(s);
+    if(s.startsWith('Monthly limit for ')) return 'الحد الشهري لفئة '+translate(s.slice('Monthly limit for '.length));
+    if(/^([\d,.]+) EGP over limit$/.test(s)) return s.replace(/^([\d,.]+) EGP over limit$/,'$1 جنيه فوق الحد');
+    if(/^([\d,.]+) EGP over today's guide$/.test(s)) return s.replace(/^([\d,.]+) EGP over today's guide$/,'$1 جنيه فوق مقترح النهارده');
     if(/^Hello, /.test(s)) return s.replace('Hello, ','أهلاً يا ');
     if(/^Edit /.test(s)) return s.replace('Edit ','عدّل ');
     const removed=s.match(/^Contribution removed\. EGP ([\d,.]+) returned to this month[’']s budget\.$/);

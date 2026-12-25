@@ -43,6 +43,8 @@ jobs:
         run: |
           composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader
           php tests/money.php
+          php tests/html.php
+          php tests/planning.php
           php tests/migrations.php
           find app bootstrap config database/migrations routes -name '*.php' -print0 | xargs -0 -n1 php -l
 

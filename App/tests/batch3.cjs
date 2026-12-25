@@ -2,6 +2,7 @@
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 const {randomUUID}=require('node:crypto');
+const verifyRegistration=require('./verify-registration.cjs');
 const base=process.argv[2];
 assert(/^http:\/\/127\.0\.0\.1:\d+$/.test(base));
 
@@ -178,10 +179,12 @@ assert(/^http:\/\/127\.0\.0\.1:\d+$/.test(base));
     await go('/register');
     const password=randomUUID();
     await p.fill('#name','Print test');
-    await p.fill('#email',randomUUID()+'@example.invalid');
+    const email=randomUUID()+'@example.invalid';
+    await p.fill('#email',email);
     await p.fill('#password',password);
     await p.fill('#password_confirmation',password);
     await p.click('form.stack button');
+    await verifyRegistration(p,base,email);
     const label='W'.repeat(40),max='99999999.99';
     await p.fill('#opening',max);
     await p.fill('#reserve',max);

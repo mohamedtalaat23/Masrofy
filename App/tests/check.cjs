@@ -1,5 +1,6 @@
 // Run against a local demo database. Each demo uses a new, isolated fictional account.
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),{randomUUID}=require('node:crypto');
+const verifyRegistration=require('./verify-registration.cjs');
 const host=process.argv[2]||'http://127.0.0.1:8787';
 assert(/^http:\/\/127\.0\.0\.1:\d+$/.test(host));
 (async()=>{
@@ -73,7 +74,7 @@ p=await page();await go('/register');
 const email=randomUUID()+'@example.invalid',password=randomUUID();
 await p.fill('[name=name]','Test Person');await p.fill('[name=email]',email);
 await p.fill('[name=password]',password);await p.fill('[name=password_confirmation]',password);
-await p.locator('form.stack button').click();await p.fill('[name=opening]','1500');await p.locator('form.stack button').click();
+await p.locator('form.stack button').click();await verifyRegistration(p,host,email);await p.fill('[name=opening]','1500');await p.locator('form.stack button').click();
 await check('1,500 EGP');await p.locator('form.account button').click();
 await p.fill('[name=email]',email);await p.fill('[name=password]',password);await p.locator('form.stack button').click();await check('Test');ok('Registration, setup, sign out and sign in');
 } catch(e){console.error(e.message,p.url(),(await p.locator('body').innerText()).slice(0,650));process.exitCode=1}

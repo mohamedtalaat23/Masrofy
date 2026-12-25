@@ -6,6 +6,8 @@
 <label>Full name<input data-scope="profile" data-field="name" name="name" maxlength="60" required autocomplete="name" value="[[name]]"></label>
 <template data-unless="demo">
 <label>Email address<input data-scope="profile" data-field="email" name="email" type="email" maxlength="255" required autocomplete="email" value="[[email]]"></label>
+<template data-if="verifiedEmail"><p class="positive">Email verified.</p></template>
+<template data-unless="verifiedEmail"><p><a href="/verify-email">Verify your email</a></p></template>
 <label>Current password<input data-scope="profile" data-field="current_password" data-hint="email-hint" name="current_password" type="password" autocomplete="current-password"></label>
 <p class="hint" id="email-hint">Required only when you change your email. Password reset links go to the saved address.</p>
 </template>
@@ -27,3 +29,20 @@
 </section>
 </template>
 </div>
+<template data-unless="demo">
+<section class="panel mt-3">
+<h2>Personal data</h2><p class="muted mt-2">Download a JSON copy of your profile, budget history, goals, categories, limits, recurring entries and notifications.</p>
+<form method="post" action="/settings/export" class="stack mt-3">
+<label>Current password<input data-field="current_password" data-scope="export" type="password" name="current_password" required autocomplete="current-password"></label>
+<button class="secondary">Download personal data</button>
+</form>
+</section>
+<section class="panel mt-3">
+<h2>Delete account</h2><p class="muted mt-2">Permanently delete your account and all its personal budget history. Download your data first if you want to keep a copy.</p>
+<form method="post" action="/settings/delete" class="stack mt-3">
+<label>Current password<input data-field="current_password" data-scope="delete-account" type="password" name="current_password" required autocomplete="current-password"></label>
+<label class="check"><input data-field="confirm_delete" data-scope="delete-account" type="checkbox" name="confirm_delete" value="1" required>I understand that my account and budget data will be permanently deleted.</label>
+<div class="actions"><button class="secondary text-danger">Permanently delete account</button></div>
+</form>
+</section>
+</template>

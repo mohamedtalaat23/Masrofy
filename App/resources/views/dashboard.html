@@ -22,6 +22,33 @@
 <p class="muted">Available money spread over [[days]] [[dayLabel]], including today.</p>
 <a href="/plan">View monthly plan <i class="bi bi-arrow-right"></i></a>
 </section></div>
+<div class="grid2 mt-3">
+<section class="panel" id="today-spending">
+<h2>Today's spending</h2>
+<p class="muted mt-2">Spending from available money, including any uncovered reserve expenses.</p>
+<div class="line"><span>Starting daily guide</span><b>[[todayOriginal]] EGP</b></div>
+<div class="line"><span>Total spent today</span><b>[[todayTotal]] EGP</b></div>
+<div class="line"><span>Spent from available money</span><b>[[todaySpent]] EGP</b></div>
+<div class="line"><span>Left within today's guide</span><b>[[todayLeft]] EGP</b></div>
+<template data-if="overspent"><p class="text-danger mt-2">[[todayOver]] EGP over today's guide</p></template>
+<template data-if="todayEstimated"><p class="muted">Estimated starting guide.</p></template>
+</section>
+<section class="panel" id="budget-forecast">
+<div class="between"><h2>Month-end forecast</h2><a href="/recurring">Recurring</a></div>
+<p class="muted mt-2">Estimate if pending and scheduled entries through month-end are confirmed as ordinary transactions.</p>
+<div class="line"><span>Expected entries</span><b>[[forecastCount]]</b></div>
+<div class="line"><span>Expected income</span><b>[[forecastIncome]] EGP</b></div>
+<div class="line"><span>Expected expenses</span><b>[[forecastExpense]] EGP</b></div>
+<div class="line"><span>Projected closing cash</span><b>[[forecastCash]] EGP</b></div>
+<div class="line"><span>Projected available money</span><b>[[forecastFree]] EGP</b></div>
+<div class="line"><span>Daily guide after expected expenses</span><b>[[forecastDaily]] EGP</b></div>
+<p class="hint mt-2">Excludes other future purchases and savings. The adjusted daily guide excludes expected income until it arrives.</p>
+</section>
+</div>
+<section class="panel mt-3" id="category-limits"><div class="between"><h2>Category spending limits</h2><a href="/limits">Manage limits</a></div>
+<template data-each="limits"><div class="tool-row"><b data-translate="customName">[[name]]</b><template data-include="limit-progress"></template></div></template>
+<template data-unless="limits"><p class="muted mt-2">Set monthly spending targets for your expense categories.</p></template>
+</section>
 <div class="stats">
 <template data-each="stats">
 <div class="panel stat"><i class="disc bi bi-[[icon]]"></i><div>[[label]]<strong>[[amount]] <small>EGP</small></strong></div></div>

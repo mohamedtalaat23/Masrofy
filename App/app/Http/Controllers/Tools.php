@@ -33,6 +33,25 @@ class Tools {
             $available=fn()=>Category::available($user->id);
             $owned=fn()=>DB::table('schedules')->where('user_id',$user->id);
             $fail=fn($message)=>throw ValidationException::withMessages(['budget'=>$message]);
+            if($task==='limit'){
+                $r->validate(['month'=>'required|date_format:Y-m-01','category'=>'required|integer']);
+                try {
+                    $r->validate(['amount'=>['required','string','regex:/^\d{1,8}(\.\d{1,2})?$/D']]);
+                } catch(ValidationException $error){
+                    $r->session()->flash('failedForm','limit-'.$r->integer('category'));
+                    throw $error;
+                }
+                if($r->month!==StudentDay::date($user)->format('Y-m-01')) $fail('The month changed. Review your category limits.');
+                $plan=$user->plans()->where('month_start',$r->month)->firstOrFail();
+                $category=Category::where(fn($q)=>$q->whereNull('user_id')->orWhere('user_id',$user->id))
+                    ->where('kind','expense')->findOrFail($r->integer('category'));
+                $limit=DB::table('category_limits')->where('monthly_plan_id',$plan->id)->where('category_id',$category->id);
+                $amount=BudgetCalculator::piastres($r->amount);
+                if($amount && $category->retired) $fail('Restore this category before setting a limit.');
+                if($amount) DB::table('category_limits')->updateOrInsert(['monthly_plan_id'=>$plan->id,'category_id'=>$category->id],['amount_piastres'=>$amount]);
+                else $limit->delete();
+                return redirect('/limits')->with('ok','Category limit updated.');
+            }
             if($task==='preferences'){
                 $prefs=[];
                 foreach(StudentDay::DEFAULTS as $key=>[$name,$default,$max]){

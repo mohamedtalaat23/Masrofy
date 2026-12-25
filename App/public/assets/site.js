@@ -119,17 +119,28 @@ if (transactions) {
   const search = $('#note-search');
   const clearSearch = $('#clear-search');
   const rows = transactions.querySelectorAll('.item[data-category]');
+  const fields = ['history-kind','history-from','history-to','history-min','history-max'].map(id=>document.getElementById(id)).filter(Boolean);
+  const fieldValue = id => document.getElementById(id)?.value || '';
+  const piastres = value => value === '' ? null : Math.round(Number(value)*100);
   const applyFilter = () => {
     const query = search.value.trim().toLowerCase();
+    const kind = fieldValue('history-kind');
+    const from = fieldValue('history-from');
+    const to = fieldValue('history-to');
+    const minimum = piastres(fieldValue('history-min'));
+    const maximum = piastres(fieldValue('history-max'));
     let visible = 0;
     for (const row of rows) {
       const categoryMatches = !filter.value || row.dataset.category === filter.value;
       const noteMatches = !query || (row.dataset.note || '').toLowerCase().includes(query);
-      row.hidden = !(categoryMatches && noteMatches);
+      const amount = Number(row.dataset.amount);
+      const historyMatches = (!kind || row.dataset.kind===kind) && (!from || row.dataset.date>=from) &&
+        (!to || row.dataset.date<=to) && (minimum===null || amount>=minimum) && (maximum===null || amount<=maximum);
+      row.hidden = !(categoryMatches && noteMatches && historyMatches);
       if (!row.hidden) visible++;
     }
     clearSearch.hidden = !search.value;
-    $('#match-count').textContent = rows.length && (query || filter.value)
+    $('#match-count').textContent = rows.length && (query || filter.value || fields.some(field=>field.value))
       ? `Showing ${visible} of ${rows.length} ${rows.length === 1 ? 'entry' : 'entries'}` : '';
     const noMatches = rows.length > 0 && !visible;
     $('#none').hidden = !noMatches;
@@ -137,18 +148,22 @@ if (transactions) {
   };
   search.oninput = applyFilter;
   filter.onchange = applyFilter;
+  fields.forEach(field=>field.addEventListener('input',applyFilter));
   applyFilter();
   clearSearch.onclick = () => {
     search.value = '';
     applyFilter();
     search.focus();
   };
-  $('#clear-filter').onclick = () => {
+  const clearFilters = () => {
     search.value = '';
     filter.value = '';
+    fields.forEach(field=>field.value='');
     applyFilter();
     filter.focus();
   };
+  $('#clear-filter').onclick = clearFilters;
+  $('#reset-history-filters')?.addEventListener('click',clearFilters);
 }
 $('#print-report')?.addEventListener('click', () => window.print());
 const tableRegion = $('.table-responsive');

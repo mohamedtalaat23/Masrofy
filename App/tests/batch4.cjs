@@ -4,6 +4,7 @@ const assert=require('node:assert/strict');
 const {randomUUID}=require('node:crypto');
 const {execFileSync}=require('node:child_process');
 const {chromium}=require('playwright');
+const verifyRegistration=require('./verify-registration.cjs');
 const base=process.argv[2];
 assert(/^http:\/\/127\.0\.0\.1:\d+$/.test(base));
 const db=process.env.MASROFY_BATCH4_DB;
@@ -236,6 +237,7 @@ function history(email){
     await other.fill('#password',password);
     await other.fill('#password_confirmation',password);
     await other.click('form.stack button');
+    await verifyRegistration(other,base,email);
     await other.waitForSelector('#opening');
     history(email);
     for(const [page,month] of [[p,'2024-10'],[other,'2026-11']]){

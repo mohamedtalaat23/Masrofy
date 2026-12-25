@@ -68,15 +68,7 @@ class StudentDay {
             $count+=DB::transaction(function() use($id,$stale){
                 $user=$stale()->lockForUpdate()->find($id);
                 if(!$user) return 0;
-                $plans=$user->plans()->pluck('id');
-                DB::table('goal_contributions')->whereIn('monthly_plan_id',$plans)->delete();
-                DB::table('transactions')->whereIn('monthly_plan_id',$plans)->delete();
-                DB::table('savings_goals')->where('user_id',$id)->delete();
-                $user->plans()->delete();
-                DB::table('schedules')->where('user_id',$id)->delete();
-                DB::table('categories')->where('user_id',$id)->delete();
-                DB::table('password_reset_tokens')->where('email',$user->email)->delete();
-                $user->delete();
+                AccountData::delete($user);
                 return 1;
             });
         }

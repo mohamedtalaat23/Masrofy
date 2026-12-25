@@ -5,6 +5,7 @@ const {execFileSync} = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 const {chromium} = require('playwright');
+const verifyRegistration = require('./verify-registration.cjs');
 const base=process.argv[2], db=process.env.MASROFY_BATCH4_DB, log=process.env.MASROFY_TEST_LOG;
 assert(/^http:\/\/127\.0\.0\.1:\d+$/.test(base));
 assert(db && path.isAbsolute(db) && fs.existsSync(db) && log && path.isAbsolute(log));
@@ -51,6 +52,7 @@ function seed(email, opening) {
       await go('/register');
       for(const [name,value] of Object.entries({name:'Mona',email:address,password,password_confirmation:password})) await p.fill('#'+name,value);
       await p.click('form.stack button');
+      await verifyRegistration(p,base,address);
       await p.waitForSelector('#opening');
     };
     await register(email);
@@ -127,6 +129,8 @@ function seed(email, opening) {
     assert(await p.isVisible('#error-profile-current_password'));
     await p.fill('#profile-current_password',password);
     await p.click('[action="/settings/profile"] button');
+    await verifyRegistration(p,base,updated);
+    await go('/settings');
     assert.equal(await p.inputValue('#profile-email'),updated);
     assert.equal(await p.inputValue('#profile-name'),'Mona Ali');
     const other=await browser.newPage();

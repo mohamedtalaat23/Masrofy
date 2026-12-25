@@ -17,7 +17,7 @@ final class PageData
         foreach ($d['errors']->getMessages() as $field => $messages) {
             $errors[$field] = [
                 'target' => HtmlEngine::fieldId($scope, $field),
-                'linked' => !in_array($field, ['budget','key','month','stale']) && !($scope === 'preview' && $field === 'date'),
+                'linked' => !in_array($field, ['budget','key','month','stale']) && !($scope === 'preview' && $field === 'date') && !($page==='limits' && $field==='category'),
                 'message' => implode(' ', $messages),
             ];
         }
@@ -35,7 +35,7 @@ final class PageData
         foreach (['dashboard'=>['grid','Overview'],'transactions'=>['arrow-left-right','Transactions'],
                   'plan'=>['calendar3','Plan'],'goals'=>['bullseye','Goals'],'reports'=>['bar-chart','Reports']] as $key=>[$icon,$label]) {
             $nav[] = ['href'=>$key==='dashboard'?'/':'/'.$key, 'label'=>$label, 'icon'=>$icon,
-                'active'=>$key===$page || ($page==='entry' && $key==='transactions')];
+                'active'=>$key===$page || ($page==='entry' && $key==='transactions') || ($page==='limits' && $key==='plan')];
         }
         $summary = $d['summary'] ?? [];
         $free = $summary['free'] ?? 0;
@@ -60,8 +60,7 @@ final class PageData
         }
         $values = match ($page) {
             'dashboard' => $this->dashboard($d, $common),
-            'transactions' => ['title'=>'Transactions', 'categories'=>$this->options($d['categories']),
-                'rows'=>$this->rows($d['entries'],true)],
+            'transactions' => $this->transactions($d),
             'entry' => $this->entry($d),
             'plan' => $this->plan($d),
             'goals' => $this->goals($d),
@@ -70,7 +69,10 @@ final class PageData
             'alerts' => $this->alerts($d),
             'categories' => $this->categories($d),
             'recurring' => $this->recurring($d),
-            'settings' => ['title'=>'Account settings','name'=>old('name',$user->name),'email'=>old('email',$user->email)],
+            'limits' => ['title'=>'Category spending limits','limits'=>$this->limits($d['limits'])],
+            'verify-email' => ['title'=>'Verify your email','email'=>$user->email],
+            'settings' => ['title'=>'Account settings','name'=>old('name',$user->name),'email'=>old('email',$user->email),
+                'verifiedEmail'=>$user->hasVerifiedEmail()],
         };
         return $values + ['heading'=>$values['title']] + $common;
     }
@@ -103,14 +105,15 @@ final class PageData
         ])->all();
     }
 
-    private function rows($entries, bool $canEdit): array
+    private function rows($entries, bool $canEdit, bool $filterable=false): array
     {
         $rows = [];
         foreach ($entries as $row) {
             $c = $row->category;
             $income = $c->kind==='income';
             $rows[] = [
-                'id'=>$row->id,'canEdit'=>$canEdit,'categoryId'=>$row->category_id,'category'=>$c->name,
+                'id'=>$row->id,'canEdit'=>$canEdit,'filterable'=>$filterable,'categoryId'=>$row->category_id,'category'=>$c->name,
+                'isoDate'=>$row->entry_date,'rawAmount'=>$row->amount_piastres,'kind'=>$c->kind,
                 'icon'=>Category::ICONS[$c->name]??'tag','note'=>$row->note,
                 'label'=>$row->note!==null && $row->note!==''?$row->note:$c->name,
                 'customLabel'=>$row->note!==null || $c->user_id, 'customName'=>(bool)$c->user_id,
@@ -119,6 +122,26 @@ final class PageData
             ];
         }
         return $rows;
+    }
+
+    private function transactions(array $d): array
+    {
+        $month=$d['month'];
+        $historical=$month!==$d['today']->format('Y-m-01');
+        return ['title'=>'Transactions','monthLabel'=>CarbonImmutable::parse($month)->format('F Y'), 'historical'=>$historical,
+            'months'=>$d['months']->map(fn($plan)=>['value'=>$plan->month_start,
+                'label'=>CarbonImmutable::parse($plan->month_start)->format('F Y'),'selected'=>$plan->month_start===$month])->all(),
+            'categories'=>$this->options($d['categories']->unique('id')),'rows'=>$this->rows($d['entries'],!$historical,true)];
+    }
+
+    private function limits(array $limits): array
+    {
+        return array_map(fn($limit)=>$limit+[
+            'amountInput'=>session('failedForm')==='limit-'.$limit['id'] && is_string(old('amount'))?old('amount'):number_format($limit['limit']/100,2,'.',''),
+            'hasLimit'=>$limit['limit']>0,'spentLabel'=>Calc::egp($limit['spent']),
+            'limitLabel'=>Calc::egp($limit['limit']),'remainingLabel'=>Calc::egp(abs($limit['remaining'])),
+            'overLimit'=>$limit['remaining']<0,'percent'=>$limit['limit']?min(100,intdiv(100*$limit['spent'],$limit['limit'])):0,
+        ],$limits);
     }
 
     private function dashboard(array $d, array $common): array
@@ -135,6 +158,9 @@ final class PageData
             $warnings[] = $this->notice($notice['kind'],$notice['subject']);
         }
         $wide = max(strlen($common['free']),strlen($common['cash']),strlen($common['reserve']))>7;
+        $spending=$d['todaySpending'];
+        $forecast=$d['forecast'];
+        $limits=array_values(array_filter($this->limits($d['limits']),fn($limit)=>$limit['hasLimit']));
         return [
             'title'=>'Overview','heading'=>'Hello, '.explode(' ',auth()->user()->name)[0],
             'warnings'=>$warnings, 'cssClass'=>$wide?'hero wide-figures':'hero',
@@ -142,6 +168,13 @@ final class PageData
             'rows'=>$this->rows($d['entries']->take(4),false),
             'goals'=>$d['goals']->take(3)->map(fn($goal)=>$this->progress($goal))->all(),
             'categories'=>$this->options($d['categories']->where('kind','expense'),$recover?old('category'):null),
+            'limits'=>$limits,'todayOriginal'=>Calc::egp($spending['guide']),'todaySpent'=>Calc::egp($spending['spent']),
+            'todayTotal'=>Calc::egp($spending['total']),
+            'todayLeft'=>Calc::egp($spending['left']),'todayOver'=>Calc::egp($spending['over']),'overspent'=>$spending['over']>0,
+            'todayEstimated'=>$spending['estimated'],
+            'forecastIncome'=>Calc::egp($forecast['income']),'forecastExpense'=>Calc::egp($forecast['expense']),
+            'forecastCash'=>Calc::egp($forecast['cash']),'forecastFree'=>Calc::egp($forecast['free']),
+            'forecastDaily'=>Calc::egp($forecast['dailyCommitted']),'forecastCount'=>$forecast['count'],
             'amount'=>$recover?old('amount'):'','note'=>$recover?old('note'):'',
             'shortfall'=>$recover && $common['shortfall'],
         ];

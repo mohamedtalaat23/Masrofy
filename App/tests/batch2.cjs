@@ -2,6 +2,7 @@
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 const {randomUUID}=require('node:crypto');
+const verifyRegistration=require('./verify-registration.cjs');
 const base=process.argv[2];
 assert(/^http:\/\/127\.0\.0\.1:\d+$/.test(base));
 
@@ -162,6 +163,8 @@ assert(/^http:\/\/127\.0\.0\.1:\d+$/.test(base));
     await p.selectOption('#filter',{label:'Gift'});
     assert.equal(await p.locator('.item:visible').count(),0);
     await p.focus('#filter');
+    await tab('#history-kind');
+    await p.focus('#reset-history-filters');
     await tab('#clear-filter');
     await p.keyboard.press('Enter');
     assert(await active('#filter'));
@@ -212,10 +215,12 @@ assert(/^http:\/\/127\.0\.0\.1:\d+$/.test(base));
     const password=randomUUID(),label='W'.repeat(40),goal='M'.repeat(50),note='N'.repeat(120);
     const max='99999999.99';
     await p.fill('#name','W'.repeat(60));
-    await p.fill('#email',randomUUID()+'@example.invalid');
+    const email=randomUUID()+'@example.invalid';
+    await p.fill('#email',email);
     await p.fill('#password',password);
     await p.fill('#password_confirmation',password);
     await p.click('form.stack button');
+    await verifyRegistration(p,base,email);
     async function plan(opening,reserve){
       await go('/plan');
       await p.fill('#opening',opening);

@@ -128,6 +128,10 @@ dialog{width:min(465px,94vw);max-height:95dvh;overflow:auto;overscroll-behavior:
 .transaction-tools h2{align-self:center}
 .transaction-tools label{display:block;margin-bottom:6px}
 .transaction-tools select{width:100%}
+.history-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr));gap:12px;align-items:end}
+.history-filters input,.history-filters select{width:100%;min-width:0}
+.limit-form{align-items:end;justify-content:flex-start;flex-wrap:wrap}
+.limit-form input{max-width:230px}
 .note-search{position:relative}
 .note-search input[type=search]{padding-right:50px}
 .note-search input::-webkit-search-cancel-button{display:none}

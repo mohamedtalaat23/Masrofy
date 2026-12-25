@@ -4,6 +4,7 @@ const assert=require('node:assert/strict');
 const {randomUUID}=require('node:crypto');
 const {execFileSync}=require('node:child_process');
 const {chromium}=require('playwright');
+const verifyRegistration=require('./verify-registration.cjs');
 const [base,docs]=process.argv.slice(2);
 for(const url of [base,docs]) assert(/^http:\/\/127\.0\.0\.1:\d+$/.test(url));
 assert.notEqual(base,docs);
@@ -158,6 +159,7 @@ function history(email){
       await p.fill('#'+id,value);
     }
     await p.click('form.stack button');
+    await verifyRegistration(p,base,email);
     await p.fill('#opening','200');
     await p.fill('#reserve','100');
     await p.fill('#label','Transport');

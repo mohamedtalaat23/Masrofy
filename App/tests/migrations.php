@@ -39,13 +39,15 @@ function rollBackOne(?string $expected=null): void {
 
 migrate();
 rollBackOne();
+verify(!Schema::hasTable('category_limits'),'Pristine category limits rollback failed');
+rollBackOne();
 verify(!Schema::hasColumn('schedules','submission_key'),'Pristine safeguard rollback failed');
 rollBackOne();
 verify(!Schema::hasTable('schedules'),'Pristine student tool rollback failed');
 rollBackOne();
 verify(!Schema::hasColumn('goal_contributions','deleted_at'),'Pristine savings rollback failed');
 migrate();
-echo "PASS clean installation can roll back and reapply all three migrations\n";
+echo "PASS clean installation can roll back and reapply all four feature migrations\n";
 
 $user=DB::table('users')->insertGetId(['name'=>'Student','email'=>'fixture@example.invalid','password'=>'unused']);
 $plan=DB::table('monthly_plans')->insertGetId([
@@ -57,12 +59,23 @@ $gift=DB::table('goal_contributions')->insertGetId([
     'contributed_on'=>'2026-12-22','submission_key'=>'11111111-1111-4111-8111-111111111111',
 ]);
 
+DB::table('category_limits')->insert(['monthly_plan_id'=>$plan,'category_id'=>1,'amount_piastres'=>5000]);
+rollBackOne('Cannot roll back category limits and email verification');
+verify(DB::table('category_limits')->where('monthly_plan_id',$plan)->value('amount_piastres')==5000,'Limit was lost');
+DB::table('category_limits')->delete();
+DB::table('users')->where('id',$user)->update(['verification_required'=>true]);
+rollBackOne('Cannot roll back category limits and email verification');
+DB::table('users')->where('id',$user)->update(['verification_required'=>false]);
+rollBackOne();
+echo "PASS limits and email verification rollback protects active data\n";
+
 rollBackOne();
 $schedule=DB::table('schedules')->insertGetId([
     'user_id'=>$user,'category_id'=>1,'amount'=>2500,'frequency'=>'daily',
     'starts'=>'2026-12-22','next_due'=>'2026-12-23',
 ]);
 migrate();
+rollBackOne();
 verify(DB::table('schedules')->where('id',$schedule)->value('amount')==2500,'Legacy schedule changed');
 verify(DB::table('schedules')->where('id',$schedule)->value('submission_key')===null,'Legacy schedule token should be empty');
 $token='22222222-2222-4222-8222-222222222222';
