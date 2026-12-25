@@ -1,5 +1,9 @@
 # Masrofy
 
+**[Open the live Masrofy app](https://masrofy.page.gd/login)** · [Deployment history](https://github.com/mohamedtalaat23/Masrofy/actions/workflows/deploy-infinityfree.yml)
+
+Choose **Explore demo account** to try the full app with fictional data. The dashboard starts with EGP 1,200 available and a daily guide of EGP 120. Open **Reports** to see how the totals are calculated. No installation or personal information is needed.
+
 Masrofy helps university students in Egypt budget in Egyptian pounds (EGP), set aside transport money and save toward several goals. It addresses [FinTech Egypt consumer problems 17 and 16](https://fintech-egypt.com/problem-statement-consumer-facing.php). This classroom prototype uses manual entries and Cairo dates (`Africa/Cairo`). It has no bank sync, payments or transfers.
 
 ## Try the static tour
@@ -7,6 +11,23 @@ Masrofy helps university students in Egypt budget in Egyptian pounds (EGP), set 
 The [GitHub Pages tour source](../docs/index.html) shows Nour Hassan’s fictional budget in read-only **Preview** mode. Try the theme toggle, **Can I afford it?**, [transaction note search and category filtering](../docs/transactions.html) or **Print report**. The [report](../docs/reports.html) includes a fixed December 2026 vs. November 2026 comparison.
 
 You can [serve the tour locally](#run-the-static-tour). Editing the [tour files](../docs/) does not automatically publish GitHub Pages. Use the [Laravel app](../App/) to sign in, save, edit or delete data, record purchases, archive or restore goals, export CSV or switch to a historical month.
+
+## How InfinityFree hosts Masrofy
+
+InfinityFree runs the PHP application and hosts its MySQL database. The separate GitHub Pages tour uses fixed examples. Only the live app supports signing in and saving changes online.
+
+1. A browser requests a page over HTTPS. The hosting account’s `.htaccess` serves files such as CSS and JavaScript from `public/assets` and sends application requests to `public/index.php`.
+2. Laravel checks the session and routes the request to a controller. For example, **Record purchase** sends a POST to `/entry`. Laravel checks the form token, ownership, amount and current budget before saving the expense in MySQL.
+3. Laravel redirects to `/transactions`. The HTML renderer fills the transaction list with the signed-in student’s records and returns the page to the browser.
+
+## Automatic deployment
+
+The [GitHub Actions workflow](https://github.com/mohamedtalaat23/Masrofy/blob/main/.github/workflows/deploy-infinityfree.yml) updates an **existing** InfinityFree installation. A push to `main` triggers it when files under `App/`, the [deployment script](https://github.com/mohamedtalaat23/Masrofy/blob/main/.github/deploy_infinityfree.py) or the workflow itself change. README-only edits skip this deployment.
+
+1. **Check the code.** The runner sets up PHP 8.4, installs the locked Composer dependencies, runs the money and migration tests, and checks PHP syntax.
+2. **Check the database schema.** The script compares migration files with the server copies. If they differ, the automatic run stops before upload. Back up the database, apply the required changes through phpMyAdmin, then run **Deploy Masrofy to InfinityFree** manually on `main` with `migrations_applied` selected. The workflow does not run production migrations.
+3. **Transfer changes.** The script reads FTP credentials from GitHub Actions secrets, connects over encrypted FTPS and syncs changed application files to `/htdocs`. It reads uploads back to verify them, removes obsolete managed files and records the deployed commit and file hashes. The server’s `.env`, runtime storage and hosting rules stay in place.
+4. **Check the live app.** The workflow requests `/login`. An HTTP 5xx response fails the job. A connection failure produces a warning and can leave the run green. After the transfer finishes, open the live link, try the demo, check **Reports** and sign out. A visitor may see a temporary error while files are being replaced.
 
 ## Live HTML pages
 
