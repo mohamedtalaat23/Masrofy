@@ -1,0 +1,13 @@
+<div class="rows">
+<template data-each="rows">
+<div class="item" data-category="[[categoryId]]" data-bind-note="canEdit">
+<i class="disc bi bi-[[icon]]"></i>
+<div class="flex-grow-1"><b data-translate="customLabel">[[label]]</b>
+<small><span data-translate="customName">[[category]]</span> · [[date]][[reserveSuffix]]</small></div>
+<div class="amount">
+<b class="[[color]]">[[sign]][[amount]] EGP</b>
+<template data-if="canEdit"><a class="plain" aria-label="Edit [[label]]" href="/entry?id=[[id]]"><i class="bi bi-pencil"></i></a></template>
+</div>
+</div>
+</template><template data-unless="rows"><p class="empty">Nothing recorded this month. <a href="/entry">Add a transaction</a></p></template>
+</div>

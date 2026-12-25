@@ -1,0 +1,29 @@
+<template id="page-actions"><a class="secondary" href="/alerts#preferences">Alert settings</a></template>
+<div class="grid2 settings">
+<section class="panel">
+<h2>Profile</h2>
+<form action="/settings/profile" class="stack mt-4" method="post">
+<label>Full name<input data-scope="profile" data-field="name" name="name" maxlength="60" required autocomplete="name" value="[[name]]"></label>
+<template data-unless="demo">
+<label>Email address<input data-scope="profile" data-field="email" name="email" type="email" maxlength="255" required autocomplete="email" value="[[email]]"></label>
+<label>Current password<input data-scope="profile" data-field="current_password" data-hint="email-hint" name="current_password" type="password" autocomplete="current-password"></label>
+<p class="hint" id="email-hint">Required only when you change your email. Password reset links go to the saved address.</p>
+</template>
+<div class="actions"><button class="primary">Save profile</button></div>
+</form>
+</section>
+<template data-if="demo">
+<section class="panel tint"><h2>Demo account</h2><p class="mt-2">You can try changing the display name. Create a personal account to manage your email and password.</p></section>
+</template><template data-unless="demo">
+<section class="panel">
+<h2>Change password</h2>
+<form action="/settings/password" class="stack mt-4" method="post">
+<label>Current password<input data-scope="security" data-field="current_password" name="current_password" type="password" required autocomplete="current-password"></label>
+<label>New password<input data-scope="security" data-field="password" name="password" type="password" required minlength="8" maxlength="72" placeholder="At least 8 characters" autocomplete="new-password"></label>
+<label>Confirm new password<input data-scope="security" data-field="password_confirmation" name="password_confirmation" type="password" required autocomplete="new-password"></label>
+
+<div class="actions"><button class="primary">Update password</button></div>
+</form>
+</section>
+</template>
+</div>

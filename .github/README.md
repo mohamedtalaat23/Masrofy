@@ -8,6 +8,14 @@ The [GitHub Pages tour source](../docs/index.html) shows Nour Hassan’s fiction
 
 You can [serve the tour locally](#run-the-static-tour). Editing the [tour files](../docs/) does not automatically publish GitHub Pages. Use the [Laravel app](../App/) to sign in, save, edit or delete data, record purchases, archive or restore goals, export CSV or switch to a historical month.
 
+## Live HTML pages
+
+The application uses [HTML templates](App/resources/views/) and the existing Laravel controllers. Edit the shared header in `layout.html`, the login and registration forms in `auth.html`, and the overview in `dashboard.html`. The pages share CSS and JavaScript under `App/public/assets`.
+
+`App/app/Html/HtmlViews.php` registers the HTML view engine with Laravel. `PageData.php` prepares display values such as `[[free]]` and lists of records. `HtmlEngine.php` uses PHP's DOM extension to fill text and attributes, expand HTML template elements, and add a CSRF token to each POST form. The forms submit to [Laravel routes](../App/routes/web.php). The controllers validate the request and use the signed-in user's records in MySQL. No database credentials are sent to the browser.
+
+Run `php tests/html.php` from `App` to exercise the pages and save a sample transaction with an isolated in-memory SQLite database. This check requires PDO SQLite.
+
 ## Run the full application
 
 The Laravel 12 app uses PHP 8.2.12 or later compatible PHP 8.x, Composer 2 and MySQL Server 8. Enable PDO MySQL, mbstring, fileinfo, OpenSSL, DOM, XML, tokenizer and ctype. No npm build is required.
@@ -71,13 +79,13 @@ Keep `php artisan schedule:work` running in a separate terminal for unattended h
 
 ## Automated checks
 
-Run all **fourteen automated suites** (two PHP and twelve browser suites) from [Masrofy/App/](../App/) with Composer dependencies installed. The PHP checks cover integer-piastre calculations, rounding, CSV formatting, comparison baselines and migration rollback protection.
+Run all **fifteen automated suites** (three PHP and twelve browser suites) from [Masrofy/App/](../App/) with Composer dependencies installed. The PHP checks cover integer-piastre calculations, rounding, CSV formatting, comparison baselines, HTML rendering, form submission and migration rollback protection.
 
 ```powershell
 php tests/money.php
 ```
 
-Browser checks require Node.js, the `playwright` package available to Node and Google Chrome. **The nine Laravel browser scripts write records.** Use an isolated Laravel server with `DEMO_ENABLED=true`, a separate test key and isolated storage, plus a migrated, disposable SQLite database. Leave your local `.env`, application keys and non-disposable databases untouched.
+Browser checks require Node.js, the `playwright` package available to Node and Google Chrome. **The eleven Laravel browser scripts write records.** Use an isolated Laravel server with `DEMO_ENABLED=true`, a separate test key and isolated storage, plus a migrated, disposable SQLite database. Leave your local `.env`, application keys and non-disposable databases untouched.
 
 The example uses `http://127.0.0.1:8787` for the isolated server. Substitute its actual port and omit the trailing slash. Batches 4 and 6 call PHP on `PATH` with PDO SQLite and insert historical test records directly. Set `MASROFY_BATCH4_DB` to the **absolute path of the same disposable SQLite file the server uses**. Allow a minute between repeated runs for the guest limit of 12 login, registration or demo requests per minute.
 

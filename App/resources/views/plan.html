@@ -1,0 +1,51 @@
+<template data-if="hasPlan"> <template data-include="availability"></template> </template>
+<div class="grid2">
+<section class="panel"><h2>[[monthLabel]]</h2>
+<form class="stack mt-4" id="monthly-plan" method="post">
+<input type="hidden" name="month" value="[[month]]">
+<input type="hidden" name="version" value="[[version]]">
+<template data-if="carry">
+<div class="result">
+<b>[[carryMonth]] closed with [[carryCash]] EGP</b>
+<template data-if="eligible">
+<p class="mt-2">This includes unspent reserve money and excludes savings. Review the suggested reserves before saving.</p>
+<input type="hidden" name="prior_version" value="[[priorVersion]]">
+<label class="mt-3">Starting cash source<select data-field="rollover" required name="rollover">
+<option value="">Choose how to start</option>
+<option value="carry" data-selected="carrySelected">Carry over [[carryCash]] EGP</option>
+<option value="manual" data-selected="manualSelected">Enter a different amount</option>
+</select></label>
+</template><template data-unless="eligible">
+<p class="mt-2">This balance is outside the starting cash range. Check your current cash and enter it below.</p>
+</template>
+</div>
+</template>
+<label id="opening-label">Starting cash (EGP)<input data-field="opening" data-hint="opening-hint" type="number" data-required="needsOpening" step=".01" name="opening" value="[[opening]]" min="0" max="99999999.99"></label>
+<p id="opening-hint" class="hint">Include unspent cash carried over. Exclude previous savings and any income recorded separately.</p>
+<label>Reserve for essentials (EGP)<input data-field="reserve" type="number" name="reserve" value="[[reserveInput]]" required min="0" step=".01" max="99999999.99"></label>
+<label>Reserve name<input data-field="label" name="label" placeholder="e.g. Campus transport" maxlength="40" value="[[label]]"></label>
+<input type="hidden" name="slots_present" value="1">
+<div id="extra-slots">
+<template data-each="extras">
+<template data-include="reserve-slot"></template>
+</template>
+</div>
+<template data-if="shortfall">
+<input type="hidden" name="review" value="[[review]]">
+<label class="check"><input data-field="shortfall" type="checkbox" name="ack" value="1">I understand the shortfall and want to save this plan.</label>
+</template>
+<button class="primary">Save monthly plan</button>
+</form>
+<button type="button" id="add-slot" class="secondary mt-3">Add another reserve</button>
+<template id="slot-template"><template data-each="blankSlot"><template data-include="reserve-slot"></template></template></template>
+</section>
+<section class="panel"><i class="disc bi bi-calendar3 mb-3"></i><h2>How the reserve works</h2>
+<p class="muted mt-3">Choose one reserve for each expense. Only the amount above its remaining balance comes from available money. Set the first reserve to zero to leave it unused.</p>
+<template data-if="hasPlan">
+<template data-each="slots">
+<template data-if="hasAmount"><div class="line"><span><bdi translate="no">[[name]]</bdi> remaining</span><b>[[left]] EGP</b></div></template>
+</template>
+<div class="line"><span>Saved this month</span><b>[[saved]] EGP</b></div>
+<div class="line"><span>Available to spend</span><b>[[free]] EGP</b></div>
+</template>
+</section></div>

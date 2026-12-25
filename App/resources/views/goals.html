@@ -1,0 +1,74 @@
+<template id="page-actions">
+<template data-if="archive">
+<a class="secondary" href="/goals"><i class="bi bi-arrow-left"></i>Back to goals</a>
+</template><template data-unless="archive">
+<a class="secondary" href="/goals?archive=1"><i aria-hidden="true" class="bi bi-archive"></i>Archive</a>
+<a href="#create" class="primary"><i class="bi bi-plus-lg"></i>New goal</a>
+</template>
+</template>
+<template data-unless="archive"> <template data-include="availability"></template> </template>
+<div class="grid2">
+<div class="stack">
+<template data-each="goals">
+<section class="panel goalpanel">
+<template data-include="progress"></template>
+<template data-include="deadline"></template>
+<template data-if="canArchive">
+<form action="[[archiveAction]]" method="post" class="mt-3">
+<input type="hidden" name="month" value="[[month]]">
+<input type="hidden" name="goal" value="[[goalId]]">
+<button class="secondary"><i aria-hidden="true" class="bi bi-[[archiveIcon]]"></i>[[archiveLabel]]</button>
+</form>
+</template><template data-unless="canArchive">
+<form action="/save" method="post" class="inline contribution" data-free="[[freeRaw]]" data-days="[[days]]" data-limit="[[remaining]]">
+<input type="hidden" name="month" value="[[month]]">
+<input type="hidden" name="key" data-uuid>
+<input type="hidden" name="version" value="[[version]]">
+<input type="hidden" name="goal" value="[[goalId]]">
+<label>Contribution (EGP)<input data-field="amount" data-scope="goal-[[goalId]]" name="amount" type="number" min=".01" step=".01" max="99999999.99" placeholder="0.00" required value="[[contribution]]"></label>
+<button class="primary">Save money</button></form><output class="contribution-preview muted mt-2" aria-live="polite"></output>
+</template>
+<details class="mt-3" data-bind-open="historyOpen"><summary>Contribution history ([[count]])</summary>
+<template data-each="gifts">
+<div class="line"><span>[[date]]</span><b>[[amount]] EGP</b></div>
+<template data-if="editable">
+<form action="/save" method="post" class="inline mt-0">
+<input type="hidden" name="month" value="[[month]]">
+<input type="hidden" name="key" data-uuid>
+<input type="hidden" name="version" value="[[version]]">
+<input type="hidden" name="goal" value="[[goalId]]"><input type="hidden" name="id" value="[[giftId]]">
+<input type="hidden" name="correction_version" value="[[correctionVersion]]">
+<input data-field="amount" data-scope="goal-[[goalId]]-gift-[[giftId]]" aria-label="Correct contribution" type="number" required name="amount" min=".01" step=".01" value="[[correction]]"><button class="secondary">Correct</button></form>
+<a class="danger-link" href="/manage-goal?goal=[[goalId]]&amp;gift=[[giftId]]">Delete contribution</a>
+</template>
+</template><template data-unless="gifts"><p>No contributions yet.</p></template></details>
+<template data-unless="archive">
+<a class="manage-link" href="/manage-goal?goal=[[goalId]]"><i aria-hidden="true" class="bi bi-pencil"></i>Edit or delete goal</a>
+</template>
+</section>
+</template><template data-unless="goals">
+<section class="panel">
+<template data-if="archive">
+<h2>No archived goals yet</h2><p class="muted mt-3">Once a goal reaches 100%, choose Archive goal to move it here.</p>
+</template><template data-unless="archive">
+<h2>What are you saving for?</h2><p class="muted mt-3">Create a goal, then set aside money from your monthly budget.</p>
+</template>
+</section>
+</template>
+</div>
+<div class="stack">
+<template data-if="archive">
+<section class="panel tint"><h2>Completed goals</h2>
+<p class="mt-2">Archived goals stay in your savings history and monthly reports. Restore a goal to see it on your dashboard again or correct a current contribution.</p></section>
+</template><template data-unless="archive">
+<div class="panel tint"><h2>Available to save</h2><strong class="big">[[available]] <small>EGP</small></strong>
+<p>Every contribution reduces this month's available money. Your daily guide is [[daily]] EGP.</p></div>
+<section class="panel" id="create"><h2>New goal</h2>
+<form method="post" action="/goal" class="stack mt-4">
+<input type="hidden" name="month" value="[[month]]">
+<label>Goal name<input data-scope="create" data-field="name" maxlength="50" name="name" required placeholder="e.g. New headphones" value="[[name]]"></label>
+<label>Target (EGP)<input data-scope="create" data-field="amount" type="number" required name="amount" min=".01" step=".01" max="99999999.99" placeholder="0.00" value="[[amount]]"></label>
+<label>Deadline (optional)<input data-field="deadline" data-scope="create" type="date" name="deadline" value="[[deadline]]"></label>
+<button class="primary">Create goal</button></form></section>
+</template>
+</div></div>

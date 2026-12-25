@@ -1,0 +1,26 @@
+<template id="page-actions">
+<form action="/tools/read" method="post"><button class="secondary">Mark all as read</button></form>
+</template>
+<div class="grid2">
+<section class="panel">
+<h2>Notification history</h2>
+<template data-each="alerts">
+<div class="tool-row"><div class="eyebrow">[[day]] <template data-unless="seen"> · Unread </template></div>
+<template data-include="notice"></template></div>
+</template><template data-unless="alerts"><p class="empty">You have no notifications yet.</p></template>
+<div class="actions mt-3"><template data-if="newer"><a class="secondary" href="[[newer]]">Newer</a></template>
+<template data-if="older"><a class="secondary" href="[[older]]">Older</a></template></div>
+</section>
+<section class="panel" id="preferences">
+<h2>Alert settings</h2>
+<p class="muted mt-2">Choose which reminders appear in Masrofy. Shortfall reviews always stay on.</p>
+<form method="post" action="/tools/preferences">
+<template data-each="levels">
+<div class="tool-row">
+<label class="check"><input type="checkbox" name="enabled[[[key]]]" value="1" data-checked="enabled">[[label]]</label>
+<label class="actions"><input id="levels.[[key]]" class="threshold" name="levels[[[key]]]" type="number" min="0" max="[[max]]" value="[[value]]" required>[[unit]]</label>
+</div>
+</template>
+<button class="primary mt-2">Save alert settings</button>
+</form></section>
+</div>

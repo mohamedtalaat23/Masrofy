@@ -1,0 +1,39 @@
+<template id="page-actions"><a class="secondary" href="/transactions">Transactions</a></template>
+<div class="grid2">
+<section class="panel">
+<h2>My categories</h2>
+<template data-each="custom">
+<div class="tool-row">
+<p class="eyebrow">[[kind]] <template data-if="retired"> · Archived </template></p>
+<template data-if="retired">
+<form method="post" class="actions" action="/tools/reactivate">
+<input type="hidden" name="id" value="[[id]]"><b translate="no">[[name]]</b><button class="secondary">Restore</button></form>
+</template><template data-unless="retired">
+<form method="post" class="actions" action="/tools/rename">
+<input type="hidden" name="id" value="[[id]]">
+<label class="flex-grow-1">Category name<input name="name" value="[[name]]" required maxlength="40"></label>
+<button class="secondary align-self-end">Rename</button></form>
+<form method="post" class="actions mt-2" action="/tools/retire">
+<input type="hidden" name="id" value="[[id]]">
+<template data-if="linked">
+<label class="flex-grow-1">Replace on schedules and pending entries
+<select name="replacement" required><option value="">Choose a category</option>
+<template data-each="alternatives">
+<option value="[[id]]" data-translate="customName">[[name]]</option>
+</template>
+</select></label>
+</template>
+<button class="secondary align-self-end">Archive category</button></form>
+</template>
+</div>
+</template><template data-unless="custom"><p class="empty">Add a category for costs or income you track separately.</p></template>
+<p class="muted mt-3">Renaming updates earlier reports. Archiving keeps past transactions intact.</p>
+</section>
+<section class="panel">
+<h2>New category</h2>
+<form method="post" action="/tools/create-category" class="stack mt-3">
+<label>Category name<input id="name" name="name" maxlength="40" required></label>
+<label>Type<select id="kind" name="kind"><option value="expense">Expense</option><option value="income">Income</option></select></label>
+<button class="primary">Add category</button>
+</form>
+</section></div>

@@ -1,0 +1,12 @@
+<template data-if="zero">
+<p class="alert alert-info">All available money has been allocated.</p>
+</template><template data-if="negative">
+<p class="alert alert-warning">
+<template data-if="goalsPage">
+You have a shortfall of EGP [[shortfallAmount]]. Additional savings are currently unavailable.
+</template><template data-unless="goalsPage">
+You're short by EGP [[shortfallAmount]].
+<template data-if="dashboardPage"><a href="/plan">Review your monthly plan.</a></template>
+</template>
+</p>
+</template>

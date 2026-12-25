@@ -1,0 +1,35 @@
+<section class="panel comparison mt-4" aria-labelledby="comparison-title">
+<h2 id="comparison-title">Month-over-month comparison</h2>
+<p id="comparison-period" class="muted mt-2">
+[[monthLabel]]<template data-if="current"> (Month to date)</template>
+<template data-if="comparison"> vs. [[previousMonth]]</template>
+</p>
+<template data-unless="comparison">
+<p class="mt-3">No previous month available.</p>
+</template><template data-if="comparison">
+<div role="table" aria-labelledby="comparison-title" aria-describedby="comparison-period">
+<div role="row" class="comparison-row comparison-head">
+<template data-each="columns">
+<span role="columnheader">[[label]]</span>
+</template>
+</div>
+<template data-each="metrics">
+<div role="row" class="comparison-row" data-metric="[[key]]">
+<b role="rowheader">[[label]]</b>
+<div role="cell"><span class="mobile-label" aria-hidden="true">Selected month</span><span>[[selected]] EGP</span></div>
+<div role="cell"><span class="mobile-label" aria-hidden="true">Previous month</span><span>[[previous]] EGP</span></div>
+<div role="cell"><span class="mobile-label" aria-hidden="true">Change</span>
+<span class="[[cssClass]]">[[prefix]][[difference]] EGP <small>[[direction]]</small></span>
+</div>
+<div role="cell"><span class="mobile-label" aria-hidden="true">% change</span>
+<template data-if="undefinedPercent">
+<span aria-hidden="true">—</span><span class="visually-hidden">Percentage change not applicable</span>
+</template><template data-unless="undefinedPercent">
+<span>[[percent]]</span>
+</template>
+</div>
+</div>
+</template>
+</div>
+</template>
+</section>

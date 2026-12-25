@@ -1,0 +1,22 @@
+<main id="main" tabindex="-1" class="recovery wrap">
+<a class="brand" href="/login"><img src="/assets/mark.svg" alt="">Masrofy</a>
+<section class="panel stack">
+<h1>[[heading]]</h1>
+<template data-if="reset">
+<p class="muted">Confirm your email and choose a password for your account.</p>
+</template><template data-unless="reset">
+<p class="muted">Enter your account email to request a one-time link. It expires in [[expires]] minutes.</p>
+</template>
+<template data-include="errors"></template>
+<template data-if="ok"><div class="alert alert-success" role="status">[[ok]]</div></template>
+<form method="post" action="[[action]]" class="stack">
+<label>Email address<input data-field="email" type="email" maxlength="255" required name="email" autocomplete="email" value="[[email]]"></label>
+<template data-if="reset">
+<input type="hidden" name="token" value="[[token]]">
+<template data-include="new-password"></template>
+</template>
+<button class="primary">[[submit]]</button>
+</form>
+<a href="/login">Back to sign in</a>
+</section>
+</main>

@@ -1,0 +1,60 @@
+<template id="page-actions">
+<button class="secondary" data-open="preview"><i class="bi bi-calculator"></i>Can I afford it?</button>
+<a class="primary" href="/entry"><i class="bi bi-plus-lg"></i>Add transaction</a>
+</template>
+<template data-include="availability"></template>
+<template data-if="warnings">
+<section class="panel mb-3 notices"><div class="between"><h2>Budget alerts</h2><a href="/alerts">View notifications</a></div>
+<template data-each="warnings">
+<template data-include="notice"></template>
+</template>
+</section>
+</template>
+<div class="grid2">
+<div class="[[cssClass]]">
+<div class="between"><span>Available to spend</span><span class="days">[[days]] [[dayLabel]] left</span></div>
+<strong class="big">[[free]] <small>EGP</small></strong>
+<div class="heroBottom"><div>Monthly balance<b>[[cash]] EGP</b></div>
+<div>Reserved <i class="bi bi-lock"></i><b>[[reserve]] EGP</b></div></div>
+</div>
+<section class="panel guide"><div class="between"><h2>Today's guide</h2><i class="disc bi bi-brightness-high"></i></div>
+<strong class="big">[[daily]] <small>EGP / day</small></strong>
+<p class="muted">Available money spread over [[days]] [[dayLabel]], including today.</p>
+<a href="/plan">View monthly plan <i class="bi bi-arrow-right"></i></a>
+</section></div>
+<div class="stats">
+<template data-each="stats">
+<div class="panel stat"><i class="disc bi bi-[[icon]]"></i><div>[[label]]<strong>[[amount]] <small>EGP</small></strong></div></div>
+</template>
+</div>
+<div class="grid2">
+<section class="panel"><div class="between"><h2>Recent transactions</h2><a href="/transactions">View all <i class="bi bi-arrow-right"></i></a></div>
+<template data-include="rows"></template></section>
+<section class="panel"><div class="between"><h2>Savings goals</h2><a href="/goals">Manage <i class="bi bi-arrow-right"></i></a></div>
+<template data-each="goals">
+<template data-include="progress"></template>
+</template><template data-unless="goals"><p class="empty">Choose New goal below to set a savings target.</p></template>
+<a class="secondary w-100 mt-4" href="/goals#create"><i class="bi bi-plus-lg"></i>New goal</a>
+</section></div>
+<dialog id="preview" aria-labelledby="try">
+<div class="between"><h2 id="try">Can I afford it?</h2><button type="button" class="plain" data-close aria-label="Close"><i class="bi bi-x-lg"></i></button></div>
+<p class="muted mt-2">This is an estimate. Recording here saves an ordinary expense without using your reserve. <a href="/entry">Use the full transaction form</a> to apply a reserve.</p>
+<form class="stack" action="/entry" method="post" id="calculator" data-free="[[freeRaw]]" data-days="[[days]]" data-cash="[[cashRaw]]">
+<template data-if="recover"> <template data-include="errors"></template> </template>
+<input type="hidden" name="month" value="[[month]]">
+<input type="hidden" name="key" data-uuid>
+<input type="hidden" name="version" value="[[version]]">
+<input type="hidden" name="source" value="calculator">
+<input type="hidden" name="date" value="[[today]]">
+<label>Purchase amount (EGP)<input data-field="amount" data-scope="preview" autofocus required name="amount" type="text" inputmode="decimal" placeholder="0.00" value="[[amount]]"></label>
+<label>Category<select data-field="category" data-scope="preview" name="category"><template data-each="categories"><option value="[[id]]" data-translate="customName" data-selected="selected">[[name]]</option></template></select></label>
+<label>Description (optional)<input data-field="note" data-scope="preview" name="note" maxlength="120" value="[[note]]"></label>
+<div class="result" tabindex="0" role="group" aria-label="Purchase estimate" aria-live="polite"></div>
+<template data-if="shortfall">
+<label class="check">
+<input type="hidden" name="reviewed_shortfall" value="[[reviewed]]">
+<input data-field="shortfall" data-scope="preview" type="checkbox" name="ack" value="1">I understand the total shortfall and want to record this purchase.</label>
+</template>
+<div class="actions"><button type="button" class="secondary" data-close>Cancel</button><button class="primary">Record purchase</button></div>
+</form>
+</dialog>

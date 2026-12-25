@@ -1,0 +1,11 @@
+<template data-if="errors">
+<div class="alert alert-danger" role="alert" tabindex="-1">
+<template data-each="errors">
+<template data-if="linked">
+<div><a data-error id="error-[[target]]" href="#[[target]]">[[message]]</a></div>
+</template><template data-unless="linked">
+<div>[[message]]</div>
+</template>
+</template>
+</div>
+</template>

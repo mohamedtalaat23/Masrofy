@@ -1,0 +1,10 @@
+<template data-if="showDeadline">
+<div class="goal-pace result mt-3">
+<b>[[deadlineLabel]] · [[deadline]]</b>
+<template data-if="inTime">
+<p>[[perDay]] EGP / day · [[perWeek]] EGP [[weekLabel]]</p>
+</template><template data-unless="inTime">
+<p>Update the deadline or keep saving at your own pace.</p>
+</template>
+</div>
+</template>

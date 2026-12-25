@@ -1,0 +1,39 @@
+<template id="page-actions"><a class="secondary" href="/goals">Back to goals</a></template>
+<div class="grid2">
+<section class="panel goalpanel">
+<template data-include="progress"></template>
+<template data-if="gift">
+<div class="line"><span>[[date]]</span><b>[[refund]] EGP</b></div>
+<p class="muted">Only this contribution will be removed. The goal will stay active.</p>
+</template><template data-unless="gift">
+<form class="stack mt-4" method="post" action="/edit-goal">
+<input type="hidden" name="month" value="[[month]]">
+<input type="hidden" name="goal" value="[[goalId]]">
+<input type="hidden" name="goal_version" value="[[goalVersion]]">
+<label>Goal name<input data-field="name" name="name" maxlength="50" required value="[[name]]"></label>
+<label>Target (EGP)<input data-field="amount" data-hint="target-hint" name="amount" type="number" required step=".01" min=".01" max="99999999.99" value="[[amount]]"></label>
+<p id="target-hint" class="hint">The target must cover the EGP [[savedTotal]] already saved.</p>
+<label>Deadline (optional)<input data-field="deadline" type="date" name="deadline" value="[[deadline]]"></label>
+<div class="actions"><button class="primary">Save changes</button><a class="secondary" href="/goals">Cancel</a></div>
+</form>
+</template>
+</section>
+<section class="panel">
+<h2>[[deleteHeading]]</h2>
+<p class="muted mt-3">This will return EGP [[refund]] to this month’s budget. Earlier monthly reports will stay unchanged.</p>
+<template data-if="earlier">
+<p class="muted mt-2">Earlier savings will stay set aside. Archive a completed goal instead to keep its history available.</p>
+</template>
+<div class="line"><span>Available after deletion</span><b>[[afterDelete]] EGP</b></div>
+<form class="stack" method="post" action="[[deleteAction]]">
+<input type="hidden" name="month" value="[[month]]">
+<input type="hidden" name="version" value="[[version]]">
+<input type="hidden" name="goal" value="[[goalId]]">
+<input type="hidden" name="goal_version" value="[[goalVersion]]">
+<template data-if="gift"><input type="hidden" name="id" value="[[giftId]]"></template>
+<label class="check"><input data-field="confirm" type="checkbox" name="confirm" required value="1">I understand this cannot be undone.</label>
+<div class="actions"><button class="secondary text-danger">[[deleteLabel]]</button>
+<template data-if="gift"><a class="secondary" href="/goals">Cancel</a></template></div>
+</form>
+</section>
+</div>

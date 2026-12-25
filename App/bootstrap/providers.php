@@ -1,2 +1,2 @@
 <?php
-return [];
+return [App\Html\HtmlViews::class];
