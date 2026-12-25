@@ -1,0 +1,66 @@
+name: Deploy Masrofy to InfinityFree
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'App/**'
+      - '.github/deploy_infinityfree.py'
+      - '.github/workflows/deploy-infinityfree.yml'
+  workflow_dispatch:
+    inputs:
+      migrations_applied:
+        description: 'Any new database migrations have already been applied in phpMyAdmin'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: masrofy-infinityfree-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - uses: shivammathur/setup-php@5f1304b0609e3fa262f44beac993bd4bafd5ce26 # v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_mysql, pdo_sqlite, mbstring, fileinfo, dom, xml
+          tools: composer:v2
+          coverage: none
+
+      - name: Install locked dependencies and test
+        working-directory: App
+        run: |
+          composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader
+          php tests/money.php
+          php tests/migrations.php
+          find app bootstrap config database/migrations routes -name '*.php' -print0 | xargs -0 -n1 php -l
+
+      - name: Sync application over FTPS
+        env:
+          FTP_USERNAME: ${{ secrets.INFINITYFREE_FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.INFINITYFREE_FTP_PASSWORD }}
+          MIGRATIONS_APPLIED: ${{ inputs.migrations_applied || false }}
+        run: python3 .github/deploy_infinityfree.py
+
+      - name: Check live HTTPS endpoint
+        run: |
+          if status=$(curl --location --silent --show-error --max-time 30 --output /dev/null --write-out '%{http_code}' https://masrofy.page.gd/login); then
+            if [[ "$status" == 5* ]]; then
+              echo "::error::The deployed login returned HTTP $status."
+              exit 1
+            fi
+            echo "The login endpoint returned HTTP $status."
+          else
+            echo "::warning::The runner could not check the public website; FTPS file verification succeeded."
+          fi
