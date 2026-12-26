@@ -39,6 +39,8 @@ function rollBackOne(?string $expected=null): void {
 
 migrate();
 rollBackOne();
+verify(!Schema::hasColumn('transactions','edit_version'),'Pristine edit-version rollback failed');
+rollBackOne();
 verify(!Schema::hasTable('category_limits'),'Pristine category limits rollback failed');
 rollBackOne();
 verify(!Schema::hasColumn('schedules','submission_key'),'Pristine safeguard rollback failed');
@@ -47,7 +49,7 @@ verify(!Schema::hasTable('schedules'),'Pristine student tool rollback failed');
 rollBackOne();
 verify(!Schema::hasColumn('goal_contributions','deleted_at'),'Pristine savings rollback failed');
 migrate();
-echo "PASS clean installation can roll back and reapply all four feature migrations\n";
+echo "PASS clean installation can roll back and reapply feature migrations\n";
 
 $user=DB::table('users')->insertGetId(['name'=>'Student','email'=>'fixture@example.invalid','password'=>'unused']);
 $plan=DB::table('monthly_plans')->insertGetId([
@@ -58,6 +60,23 @@ $gift=DB::table('goal_contributions')->insertGetId([
     'savings_goal_id'=>$goal,'monthly_plan_id'=>$plan,'amount_piastres'=>5000,
     'contributed_on'=>'2026-12-22','submission_key'=>'11111111-1111-4111-8111-111111111111',
 ]);
+
+$creationKey='33333333-3333-4333-8333-333333333333';
+$entry=DB::table('transactions')->insertGetId([
+    'monthly_plan_id'=>$plan,'category_id'=>1,'amount_piastres'=>500,
+    'entry_date'=>'2026-12-22','submission_key'=>$creationKey,
+]);
+rollBackOne();
+migrate();
+$legacy=App\Models\Transaction::findOrFail($entry);
+verify($legacy->editVersion()===$creationKey && $legacy->amount_piastres===500,'Upgrade changed a legacy transaction');
+$editVersion='44444444-4444-4444-8444-444444444444';
+$legacy->forceFill(['edit_version'=>$editVersion])->save();
+rollBackOne('Cannot roll back transaction edit versions');
+verify($legacy->fresh()->editVersion()===$editVersion,'Rollback changed an active edit version');
+$legacy->forceFill(['edit_version'=>null])->save();
+rollBackOne();
+echo "PASS additive transaction migration preserves legacy rows and guards active versions\n";
 
 DB::table('category_limits')->insert(['monthly_plan_id'=>$plan,'category_id'=>1,'amount_piastres'=>5000]);
 rollBackOne('Cannot roll back category limits and email verification');
@@ -75,7 +94,8 @@ $schedule=DB::table('schedules')->insertGetId([
     'starts'=>'2026-12-22','next_due'=>'2026-12-23',
 ]);
 migrate();
-rollBackOne();
+rollBackOne(); // transaction edit versions
+rollBackOne(); // category limits and email verification
 verify(DB::table('schedules')->where('id',$schedule)->value('amount')==2500,'Legacy schedule changed');
 verify(DB::table('schedules')->where('id',$schedule)->value('submission_key')===null,'Legacy schedule token should be empty');
 $token='22222222-2222-4222-8222-222222222222';

@@ -41,10 +41,20 @@ $visit = function (string $path, array $form=[]) use ($kernel, &$cookies) {
 foreach (['/register','/forgot-password','/reset-password/sample'] as $path) $visit($path);
 $login = $visit('/login');
 if (basename(view('auth')->getPath())!=='auth.html') throw new RuntimeException('Expected an HTML view.');
+if ($login->query("//form[@action='/login' and @method='post']")->length!==1) {
+    throw new RuntimeException('Expected the sign-in form used by the deployment check.');
+}
 $visit('/demo', ['_token'=>$login->evaluate("string(//form[@action='/demo']/input[@name='_token']/@value)")]);
 foreach (['/', '/entry', '/entry?id=1', '/transactions', '/reports', '/reports?month=2026-11-01',
           '/plan','/goals','/goals?archive=1','/manage-goal?goal=1','/alerts','/categories','/recurring','/settings'] as $path) {
     $visit($path);
+}
+$alerts = $visit('/alerts');
+$threshold = $alerts->query('//*[@id="levels.goal"]')->item(0);
+if ($threshold?->getAttribute('aria-labelledby') !== 'alert-goal unit-goal' ||
+    trim($alerts->evaluate('string(//*[@id="alert-goal"])')) !== 'Savings deadline' ||
+    trim($alerts->evaluate('string(//*[@id="unit-goal"])')) !== 'days before') {
+    throw new RuntimeException('Savings deadline and recurring thresholds need distinct accessible names.');
 }
 $calculator = $visit('/');
 $form = [];
@@ -52,11 +62,18 @@ foreach ($calculator->query("//form[@id='calculator']/input[@type='hidden']") as
     $form[$input->getAttribute('name')] = $input->getAttribute('value');
 }
 $note = 'Lunch & <b>tea</b> "[[free]]"';
+DB::enableQueryLog();
 $visit('/entry', $form + [
     'note'=>$note,'amount'=>'12.34','category'=>DB::table('categories')->where('name','Food')->value('id'),
 ]);
+$categoryReads = count(array_filter(DB::getQueryLog(),
+    fn ($query) => str_contains($query['query'], 'from "categories"')));
+DB::disableQueryLog();
+if ($categoryReads > 6) {
+    throw new RuntimeException("Saving an expense made $categoryReads category queries, expected at most six.");
+}
 if ($visit('/transactions')->evaluate("string(//*[@data-note][1]/@data-note)")!==$note ||
     !str_contains($visit('/')->evaluate("string(//strong[@class='big'][1])"),'1,187.66')) {
     throw new RuntimeException('Expected safe round trip and updated balance.');
 }
-echo "PASS HTML views, forms, CSRF tokens, escaping and budget update\n";
+echo "PASS HTML views, forms, CSRF tokens, escaping and budget update with bounded category queries\n";

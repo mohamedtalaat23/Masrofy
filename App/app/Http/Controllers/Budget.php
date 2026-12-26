@@ -8,6 +8,7 @@ use App\Models\{User,Category};
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class Budget {
@@ -192,8 +193,7 @@ class Budget {
             $entry=null;
             if($action==='delete' || ($action==='entry' && $r->filled('id'))){
                 $entry=$plan->entries()->findOrFail($r->integer('id'));
-                // Every successful edit rotates the submission key, even a note-only edit.
-                if($r->input('entry_version')!==$entry->submission_key){
+                if($r->input('entry_version')!==$entry->editVersion()){
                     return redirect('/entry?id='.$entry->id)->withErrors(['stale'=>
                         'This transaction changed in another tab. Review the latest details below. Your changes were not applied.']);
                 }
@@ -245,7 +245,7 @@ class Budget {
             }
             if($action==='delete'){
                 $plan->setRelation('entries',$plan->entries->except($entry->id));
-                $this->reviewChange($r,$action,$before,Calc::summary($plan,$days),[$entry->id,$entry->submission_key]);
+                $this->reviewChange($r,$action,$before,Calc::summary($plan,$days),[$entry->id,$entry->editVersion()]);
                 $entry->delete();
                 return redirect('/transactions')->with('ok','Entry removed.');
             }
@@ -288,6 +288,11 @@ class Budget {
                 return redirect('/goals')->with('ok','Goal created.');
             }
             $r->validate(['key'=>'required|uuid']);
+            $key=$r->key;
+            if($action==='entry' && !$entry && $plan->entries()->where('submission_key',$key)->exists()){
+                return redirect('/transactions');
+            }
+            $plan->load('entries.category','contributions');
             $s=Calc::summary($plan,$days);
             if($action==='save'){
                 $goal=$user->goals()->findOrFail($r->integer('goal'));
@@ -309,7 +314,6 @@ class Budget {
                     'monthly_plan_id'=>$plan->id,'contributed_on'=>$today->toDateString()]);
                 return redirect('/goals')->with('ok','Savings and daily budget updated.');
             }
-            if($plan->entries()->where('submission_key',$r->key)->exists()) return redirect('/transactions');
             $r->validate(['category'=>'required|integer|exists:categories,id','note'=>'nullable|string|max:120',
                 'date'=>['required','date_format:Y-m-d','after_or_equal:'.$month,'before_or_equal:'.$today->toDateString()]]);
             $category=Category::available($user->id)->find($r->integer('category'));
@@ -331,11 +335,15 @@ class Budget {
             $reviewed=$r->has('reviewed_shortfall');
             if($stale && !$reviewed) $this->fail($staleMessage,'stale');
             $data=['amount_piastres'=>$value,'category_id'=>$category->id,'entry_date'=>$r->date,
-                   'note'=>$r->note,'uses_reserve'=>$use,'reserve_key'=>$use && $slot!=='main'?$slot:null,'submission_key'=>$r->key];
-            if($entry) $entry->update($data);
-            else $plan->entries()->create($data);
+                   'note'=>$r->note,'uses_reserve'=>$use,'reserve_key'=>$use && $slot!=='main'?$slot:null];
+            if($entry){
+                $entry->edit_version=(string)Str::uuid();
+                $entry->update($data);
+            } else {
+                $plan->entries()->create($data+['submission_key'=>$key]);
+            }
             // A stale review always rolls back. Calculate its revised impact under the same lock.
-            $after=Calc::summary($plan->fresh(),$s['days']);
+            $after=Calc::summary($plan->fresh(['entries.category','contributions']),$s['days']);
             $total=max(0,-$after['free']);
             // Direct POSTs may acknowledge without a review field. Browser reviews must match exactly.
             if($reviewed && $r->input('reviewed_shortfall')!==(string)$total) $stale=true;

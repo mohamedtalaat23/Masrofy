@@ -7,7 +7,7 @@
 <p class="muted mb-4">[[intro]]</p>
 <template data-include="errors"></template>
 <template data-if="ok"><div class="alert alert-success" role="status">[[ok]]</div></template>
-<form method="post" class="stack">
+<form method="post" action="[[action]]" class="stack">
 <template data-if="register"><label>Full name<input data-field="name" name="name" maxlength="60" required autocomplete="name" value="[[name]]"></label></template>
 <label>Email address<input data-field="email" type="email" name="email" required autocomplete="email" placeholder="you@example.com" value="[[email]]"></label>
 <label>Password<input data-field="password" type="password" name="password" required minlength="8" maxlength="72" placeholder="At least 8 characters" autocomplete="[[autocomplete]]"></label>

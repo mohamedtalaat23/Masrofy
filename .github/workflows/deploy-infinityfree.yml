@@ -1,6 +1,12 @@
 name: Deploy Masrofy to InfinityFree
 
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'App/**'
+      - '.github/deploy_infinityfree.py'
+      - '.github/workflows/deploy-infinityfree.yml'
   push:
     branches: [main]
     paths:
@@ -18,12 +24,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: masrofy-infinityfree-production
+  group: ${{ github.event_name == 'pull_request' && format('masrofy-pr-{0}', github.event.pull_request.number) || 'masrofy-infinityfree-production' }}
   cancel-in-progress: false
 
 jobs:
   deploy:
-    if: github.ref == 'refs/heads/main'
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -42,13 +48,14 @@ jobs:
         working-directory: App
         run: |
           composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader
-          php tests/money.php
-          php tests/html.php
-          php tests/planning.php
-          php tests/migrations.php
+          for suite in money html planning migrations; do
+            php tests/run.php "$suite"
+          done
+          composer audit --locked --no-interaction
           find app bootstrap config database/migrations routes -name '*.php' -print0 | xargs -0 -n1 php -l
 
       - name: Sync application over FTPS
+        if: github.event_name != 'pull_request'
         env:
           FTP_USERNAME: ${{ secrets.INFINITYFREE_FTP_USERNAME }}
           FTP_PASSWORD: ${{ secrets.INFINITYFREE_FTP_PASSWORD }}
@@ -56,13 +63,17 @@ jobs:
         run: python3 .github/deploy_infinityfree.py
 
       - name: Check live HTTPS endpoint
+        if: github.event_name != 'pull_request'
         run: |
-          if status=$(curl --location --silent --show-error --max-time 30 --output /dev/null --write-out '%{http_code}' https://masrofy.page.gd/login); then
-            if [[ "$status" == 5* ]]; then
-              echo "::error::The deployed login returned HTTP $status."
-              exit 1
-            fi
-            echo "The login endpoint returned HTTP $status."
-          else
+          body=$(mktemp)
+          trap 'rm -f "$body"' EXIT
+          if ! status=$(curl --location --silent --show-error --max-time 30 --output "$body" --write-out '%{http_code}' https://masrofy.page.gd/login); then
             echo "::warning::The runner could not check the public website; FTPS file verification succeeded."
+          elif [[ "$status" == 200 ]] && grep -Fq 'action="/login"' "$body"; then
+            echo "The deployed login returned its sign-in form."
+          elif [[ "$status" == 200 || "$status" == 403 ]] && grep -Fq '/aes.js' "$body"; then
+            echo "::warning::InfinityFree returned its browser challenge. Check the login in a browser; FTPS file verification succeeded."
+          else
+            echo "::error::The public endpoint returned HTTP $status without the expected login form."
+            exit 1
           fi

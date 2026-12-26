@@ -24,18 +24,18 @@ InfinityFree runs the PHP application and hosts its MySQL database. The separate
 
 The [GitHub Actions workflow](https://github.com/mohamedtalaat23/Masrofy/blob/main/.github/workflows/deploy-infinityfree.yml) updates an **existing** InfinityFree installation. A push to `main` triggers it when files under `App/`, the [deployment script](https://github.com/mohamedtalaat23/Masrofy/blob/main/.github/deploy_infinityfree.py) or the workflow itself change. README-only edits skip this deployment.
 
-1. **Check the code.** The runner sets up PHP 8.4, installs the locked Composer dependencies, runs the money, HTML, planning and migration tests, and checks PHP syntax.
+1. **Check the code.** Pull requests and deployments install locked dependencies on PHP 8.4, run the four PHP suites, check PHP syntax and audit the lockfile. Pull requests run these checks without production credentials.
 2. **Check the database schema.** The script compares migration files with the server copies. If they differ, the automatic run stops before upload. Back up the database, apply the required changes through phpMyAdmin, then run **Deploy Masrofy to InfinityFree** manually on `main` with `migrations_applied` selected. The workflow does not run production migrations.
 3. **Transfer changes.** The script reads FTP credentials from GitHub Actions secrets, connects over encrypted FTPS and syncs changed application files to `/htdocs`. It reads uploads back to verify them, removes obsolete managed files and records the deployed commit and file hashes. The server’s `.env`, runtime storage and hosting rules stay in place.
-4. **Check the live app.** The workflow requests `/login`. An HTTP 5xx response fails the job. A connection failure produces a warning and can leave the run green. After the transfer finishes, open the live link, try the demo, check **Reports** and sign out. A visitor may see a temporary error while files are being replaced.
+4. **Check the live app.** The workflow looks for the sign-in form at `/login`. An unexpected response fails the job. A connection failure or InfinityFree browser challenge produces a warning and requires a browser check. After the transfer finishes, open the live link, try the demo, check **Reports** and sign out. A visitor may see a temporary error while files are being replaced.
 
 ## Live HTML pages
 
-The application uses [HTML templates](App/resources/views/) and the existing Laravel controllers. Edit the shared header in `layout.html`, the login and registration forms in `auth.html`, and the overview in `dashboard.html`. The pages share CSS and JavaScript under `App/public/assets`.
+The application uses [HTML templates](../App/resources/views/) and the existing Laravel controllers. Edit the shared header in `layout.html`, the login and registration forms in `auth.html`, and the overview in `dashboard.html`. The pages share CSS and JavaScript under `App/public/assets`.
 
 `App/app/Html/HtmlViews.php` registers the HTML view engine with Laravel. `PageData.php` prepares display values such as `[[free]]` and lists of records. `HtmlEngine.php` uses PHP's DOM extension to fill text and attributes, expand HTML template elements, and add a CSRF token to each POST form. The forms submit to [Laravel routes](../App/routes/web.php). The controllers validate the request and use the signed-in user's records in MySQL. No database credentials are sent to the browser.
 
-Run `php tests/html.php` from `App` to exercise the pages and save a sample transaction with an isolated in-memory SQLite database. This check requires PDO SQLite.
+Run `php tests/run.php html` from `App` to exercise the pages and save a sample transaction with an isolated in-memory SQLite database. This check requires PDO SQLite.
 
 ## Run the full application
 
@@ -71,7 +71,7 @@ Run `php artisan migrate` in App before using these changes on an existing insta
 
 ### Saving changes safely
 
-- **Editing in two tabs.** Saving an edit changes the transaction version, even for a note alone. An older edit or delete form shows the latest saved details. Reapply your intended change after reviewing them.
+- **Editing in two tabs.** Saving an edit changes the transaction version, even for a note alone. An older edit or delete form shows the latest saved details. Reapply your intended change after reviewing them. Retrying the original creation form for an edited transaction leaves the saved transaction intact.
 - **Plan changes and deletions.** If saving a plan or removing income creates or increases a shortfall, the app shows the total and any reserve and cash portions before writing. Check the acknowledgement and submit again to proceed. Changing the proposal or the balance requires another review. An improvement can go through immediately.
 - **Shortfalls.** The balance version includes the configured reserve even when none remains. The browser sends the exact shortfall reviewed in piastres. If the version or amount changes, review the refreshed figures before confirming again.
 - **Savings.** Corrections preserve the original contribution UUID so replaying the original submission cannot create another contribution. A correction version token rejects edits based on an outdated contribution or balance.
@@ -102,17 +102,19 @@ Keep `php artisan schedule:work` running in a separate terminal for unattended h
 
 ### Account verification and budgeting updates
 
-The updated source includes signed email verification for new accounts and changed addresses, password-protected personal JSON export, confirmed account deletion, category limits, today's allowance tracker, recurring-entry forecasting and historical transaction filters. Apply the migration and configure an [external SMTP provider](https://forum.infinityfree.com/t/emails-from-my-website-arent-working/49242/1) before deploying mandatory verification. The [project README](../README.md#account-verification-and-planning-tools) describes the calculations, test setup and live mail prerequisites.
+The updated source includes signed email verification for new accounts and changed addresses, password-protected personal JSON export, confirmed account deletion, category limits, today's allowance tracker, recurring-entry forecasting and historical transaction filters. Apply the migration and configure an [external SMTP provider](https://forum.infinityfree.com/t/emails-from-my-website-arent-working/49242/1) before deploying mandatory verification. See [Local mail](#accounts-savings-and-rollover) for test setup.
 
 ## Automated checks
 
 Run the four PHP suites and browser suites from [Masrofy/App/](../App/) with Composer dependencies installed. The PHP checks cover money, HTML rendering, form submission, verification, planning, personal data and migration rollback protection.
 
+The [project audit](AUDIT.md) records the findings, test results and release steps for the transaction migration.
+
 ```powershell
-php tests/money.php
-php tests/html.php
-php tests/migrations.php
-php tests/planning.php
+php tests/run.php money
+php tests/run.php html
+php tests/run.php migrations
+php tests/run.php planning
 ```
 
 Browser checks require Node.js, the `playwright` package available to Node and Google Chrome. **The Laravel browser scripts write records.** Use an isolated Laravel server with `DEMO_ENABLED=true`, a separate test key and isolated storage, plus a migrated, disposable SQLite database. Leave your local `.env`, application keys and non-disposable databases untouched.
@@ -183,11 +185,12 @@ node tests/batch9.cjs http://127.0.0.1:8787 http://127.0.0.1:8788
 
 ### Pre-push checks
 
-Run `php tests/migrations.php` to verify safe migration rollback in a private in-memory SQLite database. Use a separate fresh disposable SQLite database and Laravel server for Batch 10.
+Run `php tests/run.php migrations` to verify safe migration rollback in a private in-memory SQLite database. Use a separate fresh disposable SQLite database and Laravel server for Batch 10 and for the transaction replay check.
 
 ```powershell
-php tests/migrations.php
+php tests/run.php migrations
 node tests/batch10.cjs http://127.0.0.1:8787
+node tests/audit-replay.cjs http://127.0.0.1:8787
 composer audit --locked
 ```
 
