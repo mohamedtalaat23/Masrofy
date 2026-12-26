@@ -17,7 +17,7 @@ final class AccountData {
             return $row;
         });
         $entries=DB::table('transactions')->whereIn('monthly_plan_id',$planIds)->get()->map(function($row){
-            unset($row->submission_key);
+            unset($row->submission_key,$row->edit_version);
             return $row;
         });
         $contributions=DB::table('goal_contributions')->whereIn('monthly_plan_id',$planIds)

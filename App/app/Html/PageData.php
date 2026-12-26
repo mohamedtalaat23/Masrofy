@@ -90,7 +90,7 @@ final class PageData
         }
         $register = isset($d['register']);
         return [
-            'register'=>$register, 'demoEnabled'=>config('app.demo'),
+            'register'=>$register, 'action'=>$register?'/register':'/login', 'demoEnabled'=>config('app.demo'),
             'title'=>$register?'Create account':'Sign in', 'welcome'=>$register?'Create your account':'Welcome back',
             'intro'=>$register?'Start a monthly plan in Egyptian pounds.':'Sign in to your Masrofy account.',
             'name'=>old('name'), 'email'=>old('email'), 'autocomplete'=>$register?'new-password':'current-password',
@@ -205,7 +205,7 @@ final class PageData
         return [
             'title'=>'Transaction', 'heading'=>$entry?'Edit transaction':'Add transaction',
             'occurrence'=>(bool)$due, 'occurrenceId'=>$due?->id, 'due'=>$due?->due, 'scheduledCategory'=>$due?->category_id,
-            'editing'=>(bool)$entry,'id'=>$entry?->id,'entryVersion'=>$entry?->submission_key,
+            'editing'=>(bool)$entry,'id'=>$entry?->id,'entryVersion'=>$entry?->editVersion(),
             'amount'=>old('amount',$entry?$decimal($entry->amount_piastres):($due?$decimal($due->amount):'')),
             'date'=>old('date',$entry?->entry_date??$d['today']->toDateString()),
             'note'=>old('note',$entry?->note??$due?->note),'groups'=>$groups,

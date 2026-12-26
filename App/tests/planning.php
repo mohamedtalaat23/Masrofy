@@ -123,7 +123,9 @@ $response=visit('/settings/export',$export+['current_password'=>$password]);
 $json=json_decode($response->getContent(),true,512,JSON_THROW_ON_ERROR);
 check(count($json['transactions'])===3 && count($json['category_limits'])===1 && count($json['recurring_schedules'])===2,'Export misses data');
 check($json['savings_goals'][0]['deleted_at']!==null && $json['goal_contributions'][0]['deleted_at']!==null && count($json['recurring_occurrences'])===1,'Export misses historical personal data');
-check(!isset($json['profile']['password']) && !isset($json['transactions'][0]['submission_key']) && !str_contains($response->getContent(),'other@example.test') && !str_contains($response->getContent(),'private-test-reset-token'),'Export exposed private or authentication data');
+check(!isset($json['profile']['password']) && !array_key_exists('submission_key',$json['transactions'][0]) &&
+    !array_key_exists('edit_version',$json['transactions'][0]) && !str_contains($response->getContent(),'other@example.test') &&
+    !str_contains($response->getContent(),'private-test-reset-token'),'Export exposed private or authentication data');
 check(str_contains($response->headers->get('Content-Disposition'),'attachment'),'Export is not a download');
 $delete=form('/settings','//form[@action="/settings/delete"]');
 visit('/settings/delete',$delete+['current_password'=>$password],302);

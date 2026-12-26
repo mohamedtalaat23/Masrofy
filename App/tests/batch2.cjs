@@ -25,7 +25,7 @@ assert(/^http:\/\/127\.0\.0\.1:\d+$/.test(base));
     };
     const theme=async dark=>{
       if(await p.getAttribute('.theme-toggle','aria-pressed')!==String(dark)) await p.click('.theme-toggle');
-      await p.evaluate(()=>Promise.all(document.getAnimations().map(a=>a.finished)));
+      await p.evaluate(()=>Promise.allSettled(document.getAnimations().map(a=>a.finished)));
       assert.equal(await p.getAttribute('html','data-bs-theme'),dark?'dark':'light');
     };
     async function targets(selectors){
