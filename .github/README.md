@@ -110,6 +110,8 @@ Run the four PHP suites and browser suites from [Masrofy/App/](../App/) with Com
 
 The [project audit](AUDIT.md) records the findings, test results and release steps for the transaction migration.
 
+The final application release is `bbcaac9`, deployed on December 26, 2026. It retains each transaction's creation UUID through edits and uses a separate nullable edit version. All seven schema migrations are included. See the [verified production run](https://github.com/mohamedtalaat23/Masrofy/actions/runs/52009143938).
+
 ```powershell
 php tests/run.php money
 php tests/run.php html
