@@ -16,14 +16,15 @@ final class PageData
         $errors = [];
         foreach ($d['errors']->getMessages() as $field => $messages) {
             $errors[$field] = [
-                'target' => HtmlEngine::fieldId($scope, $field),
+                'target' => $page==='recurring' && $field==='category' ? 'category' : HtmlEngine::fieldId($scope, $field),
                 'linked' => !in_array($field, ['budget','key','month','stale']) && !($scope === 'preview' && $field === 'date') && !($page==='limits' && $field==='category'),
                 'message' => implode(' ', $messages),
             ];
         }
         $common = [
-            'guest' => in_array($page, ['auth','recovery']),
-            'pageClass' => $page === 'reports' ? 'report-page' : '',
+            'guest' => in_array($page, ['auth','recovery','verify-error']),
+            'historical' => false,
+            'pageClass' => $page === 'reports' ? 'report-page' : $page.'-page',
             'ok' => session('ok'), 'errors' => $errors,
         ];
         if ($common['guest']) return $this->guest($page, $d) + $common;
@@ -31,11 +32,15 @@ final class PageData
         $today = $d['today'];
         $user = auth()->user();
         $unread = $d['unread'] ?? 0;
+        $section = match ($page) {
+            'entry','recurring','categories'=>'transactions',
+            'limits'=>'plan', 'manage-goal'=>'goals', default=>$page,
+        };
         $nav = [];
         foreach (['dashboard'=>['grid','Overview'],'transactions'=>['arrow-left-right','Transactions'],
                   'plan'=>['calendar3','Plan'],'goals'=>['bullseye','Goals'],'reports'=>['bar-chart','Reports']] as $key=>[$icon,$label]) {
             $nav[] = ['href'=>$key==='dashboard'?'/':'/'.$key, 'label'=>$label, 'icon'=>$icon,
-                'active'=>$key===$page || ($page==='entry' && $key==='transactions') || ($page==='limits' && $key==='plan')];
+                'active'=>$key===$section];
         }
         $summary = $d['summary'] ?? [];
         $free = $summary['free'] ?? 0;
@@ -45,7 +50,7 @@ final class PageData
         }
         $common += [
             'navigation'=>$nav, 'initial'=>mb_strtoupper(mb_substr($user->name,0,1)), 'settings'=>$page==='settings',
-            'demo'=>session('demoDay'), 'unread'=>$unread>99?'99+':$unread,
+            'demo'=>session('demoDay'), 'unread'=>$unread>99?'99+':$unread, 'onAlerts'=>$page==='alerts',
             'today'=>$today->toDateString(), 'fullDate'=>$today->format('l, j F Y'),
             'month'=>$d['month']??null, 'monthLabel'=>$today->format('F Y'),
             'version'=>$summary['version']??'new', 'days'=>$summary['days']??0, 'slots'=>$slots,
@@ -79,6 +84,7 @@ final class PageData
 
     private function guest(string $page, array $d): array
     {
+        if ($page==='verify-error') return ['title'=>'Verify your email'];
         if ($page==='recovery') {
             $reset = isset($d['token']);
             return [
@@ -137,11 +143,18 @@ final class PageData
     private function limits(array $limits): array
     {
         return array_map(fn($limit)=>$limit+[
+            'icon'=>Category::ICONS[$limit['name']]??'tag',
             'amountInput'=>session('failedForm')==='limit-'.$limit['id'] && is_string(old('amount'))?old('amount'):number_format($limit['limit']/100,2,'.',''),
             'hasLimit'=>$limit['limit']>0,'spentLabel'=>Calc::egp($limit['spent']),
             'limitLabel'=>Calc::egp($limit['limit']),'remainingLabel'=>Calc::egp(abs($limit['remaining'])),
             'overLimit'=>$limit['remaining']<0,'percent'=>$limit['limit']?min(100,intdiv(100*$limit['spent'],$limit['limit'])):0,
         ],$limits);
+    }
+
+    private function submissionKey(bool $retry): string
+    {
+        $old = $retry ? old('key') : null;
+        return is_string($old) && Str::isUuid($old) ? $old : (string)Str::uuid();
     }
 
     private function dashboard(array $d, array $common): array
@@ -154,8 +167,9 @@ final class PageData
             $stats[] = compact('icon','label') + ['amount'=>Calc::egp($summary[$key])];
         }
         $warnings = [];
-        foreach (collect($d['warnings']??[])->unique('kind') as $notice) {
-            $warnings[] = $this->notice($notice['kind'],$notice['subject']);
+        foreach (collect($d['warnings']??[])->groupBy('kind') as $kind=>$events) {
+            $first = $events->first();
+            $warnings[] = ['count'=>$events->count()>1 ? $events->count() : null] + $this->notice($kind,$first['subject']);
         }
         $wide = max(strlen($common['free']),strlen($common['cash']),strlen($common['reserve']))>7;
         $spending=$d['todaySpending'];
@@ -166,6 +180,7 @@ final class PageData
             'warnings'=>$warnings, 'cssClass'=>$wide?'hero wide-figures':'hero',
             'dayLabel'=>Str::plural('day',$summary['days']), 'stats'=>$stats, 'cashRaw'=>$summary['cash'],
             'rows'=>$this->rows($d['entries']->take(4),false),
+            'groups'=>$this->expenseGroups($d['entries']->where('category.kind','expense'), $summary['expenses']),
             'goals'=>$d['goals']->take(3)->map(fn($goal)=>$this->progress($goal))->all(),
             'categories'=>$this->options($d['categories']->where('kind','expense'),$recover?old('category'):null),
             'limits'=>$limits,'todayOriginal'=>Calc::egp($spending['guide']),'todaySpent'=>Calc::egp($spending['spent']),
@@ -177,6 +192,7 @@ final class PageData
             'forecastDaily'=>Calc::egp($forecast['dailyCommitted']),'forecastCount'=>$forecast['count'],
             'amount'=>$recover?old('amount'):'','note'=>$recover?old('note'):'',
             'shortfall'=>$recover && $common['shortfall'],
+            'entryKey'=>session('reviewEntryKey') ?? (string)Str::uuid(),
         ];
     }
 
@@ -204,6 +220,7 @@ final class PageData
         }
         return [
             'title'=>'Transaction', 'heading'=>$entry?'Edit transaction':'Add transaction',
+            'entryKey'=>session('reviewEntryKey') ?? (string)Str::uuid(),
             'occurrence'=>(bool)$due, 'occurrenceId'=>$due?->id, 'due'=>$due?->due, 'scheduledCategory'=>$due?->category_id,
             'editing'=>(bool)$entry,'id'=>$entry?->id,'entryVersion'=>$entry?->editVersion(),
             'amount'=>old('amount',$entry?$decimal($entry->amount_piastres):($due?$decimal($due->amount):'')),
@@ -231,10 +248,11 @@ final class PageData
             if ($key!=='main') $previous[$key] = ['key'=>$key,'name'=>$slot['name'],'amount'=>$decimal($slot['amount'])];
         }
         $submitted = old('slots',[]);
+        $maxExtraReserves = \App\Http\Controllers\Budget::MAX_EXTRA_RESERVES;
         $extras = $previous;
-        if (old('slots_present')==='1' && is_array($submitted) && count($submitted)<=40) {
+        if (old('slots_present')==='1' && is_array($submitted)) {
             $extras = [];
-            foreach ($submitted as $key=>$slot) {
+            foreach (array_slice($submitted,0,$maxExtraReserves,true) as $key=>$slot) {
                 if (!preg_match('/^r[a-z0-9-]{1,38}$/D',$key)) {
                     $extras = $previous;
                     break;
@@ -254,7 +272,7 @@ final class PageData
             'opening'=>$text('opening',$plan?$decimal($plan->opening_piastres):''),
             'reserveInput'=>$text('reserve',$decimal($plan?->reserve_piastres??$carry['slots']['main']['amount']??0)),
             'label'=>$text('label',$plan?->reserve_label??$carry['slots']['main']['name']??''),
-            'extras'=>$extras,'blankSlot'=>[['key'=>'ROWKEY','name'=>'','amount'=>'']],
+            'maxExtraReserves'=>$maxExtraReserves,'extras'=>$extras,'blankSlot'=>[['key'=>'ROWKEY','name'=>'','amount'=>'']],
         ];
     }
 
@@ -304,6 +322,7 @@ final class PageData
             }
             $goals[] = $item + [
                 'canArchive'=>$archive || $goal->isComplete(), 'contribution'=>$failed===$form?old('amount'):'',
+                'goalVersion'=>$goal->version(),
                 'historyOpen'=>str_starts_with($failed,$form.'-gift-'),'gifts'=>$gifts,'count'=>count($gifts),
             ];
         }
@@ -311,6 +330,7 @@ final class PageData
             'title'=>$archive?'Archived goals':'Savings goals','goals'=>$goals,'archive'=>$archive,
             'archiveAction'=>$archive?'/restore':'/archive','archiveIcon'=>$archive?'arrow-counterclockwise':'archive',
             'archiveLabel'=>$archive?'Restore goal':'Archive goal','available'=>Calc::egp(max(0,$d['summary']['free'])),
+            'goalKey'=>$this->submissionKey($failed==='create'),
             'name'=>$failed==='create'?old('name'):'','amount'=>$failed==='create'?old('amount'):'',
             'deadline'=>$failed==='create'?old('deadline'):'',
         ];
@@ -333,21 +353,29 @@ final class PageData
         ];
     }
 
+    // Both views use the same sorted categories and precision, from already loaded entries.
+    private function expenseGroups($expenses, int $total): array
+    {
+        $groups = [];
+        foreach ($expenses->groupBy('category.name')->sortByDesc(fn($group)=>$group->sum('amount_piastres')) as $name=>$group) {
+            $subtotal = $group->sum('amount_piastres');
+            $share = 100*$subtotal/$total;
+            $groups[] = [
+                'name'=>$name,'customName'=>(bool)$group->first()->category->user_id,'subtotal'=>Calc::egp($subtotal),
+                'icon'=>Category::ICONS[$name]??'tag','share'=>$share,'shareLabel'=>$share<0.1?'<0.1':($share>99.9 && $subtotal<$total?'>99.9':round($share,1)),
+            ];
+        }
+        return $groups;
+    }
+
     private function reports(array $d): array
     {
         $month = $d['month'];
         $label = date('F Y',strtotime($month));
         $summary = $d['summary'];
         $expenses = $d['expenses'];
-        $groups = $breakdown = $metrics = $details = [];
-        foreach ($expenses->groupBy('category.name')->sortByDesc(fn($group)=>$group->sum('amount_piastres')) as $name=>$group) {
-            $subtotal = $group->sum('amount_piastres');
-            $share = 100*$subtotal/$summary['expenses'];
-            $groups[] = [
-                'name'=>$name,'customName'=>(bool)$group->first()->category->user_id,'subtotal'=>Calc::egp($subtotal),
-                'share'=>$share,'shareLabel'=>$share<0.1?'<0.1':($share>99.9 && $subtotal<$summary['expenses']?'>99.9':round($share,1)),
-            ];
-        }
+        $groups = $this->expenseGroups($expenses, $summary['expenses']);
+        $breakdown = $metrics = $details = [];
         foreach (['Opening cash'=>$d['plan']->opening_piastres,'Income'=>$summary['income'],'Expenses'=>-$summary['expenses'],
                   'Savings'=>-$summary['saved'],'Monthly balance'=>$summary['cash'],'Reserve remaining'=>-$summary['reserve'],
                   'Available to spend'=>$summary['free']] as $name=>$value) {
@@ -379,7 +407,7 @@ final class PageData
             'groups'=>$groups,'breakdown'=>$breakdown,'current'=>$month===$d['today']->format('Y-m-01'),
             'previousMonth'=>$d['previousMonth']->format('F Y'),'comparison'=>(bool)$metrics,'metrics'=>$metrics,
             'columns'=>array_map(fn($label)=>compact('label'),['Metric','Selected month','Previous month','Change','% change']),
-            'hasExpenses'=>(bool)$details,'expensesList'=>$details,'analytics'=>$d['analytics'],
+            'hasExpenses'=>(bool)$details,'expensesList'=>$details,'analytics'=>$d['analytics'] + ['icons'=>Category::ICONS],
         ];
     }
 
@@ -387,7 +415,7 @@ final class PageData
     {
         return [
             'link'=>['balance'=>'/plan','reserve'=>'/plan','goal'=>'/goals','due'=>'/recurring','daily'=>'/transactions'][$kind],
-            'label'=>StudentDay::DEFAULTS[$kind][0],'subject'=>$subject,'hasSubject'=>$subject!==null,
+            'label'=>StudentDay::DEFAULTS[$kind][0],'subject'=>$subject,'hasSubject'=>$subject!==null,'count'=>null,
             'currency'=>in_array($kind,['due','daily','balance']),
         ];
     }
@@ -412,6 +440,7 @@ final class PageData
             $linked = $d['linked']->contains($c->id);
             $custom[] = [
                 'kind'=>ucfirst($c->kind),'id'=>$c->id,'name'=>$c->name,'retired'=>$c->retired,'linked'=>$linked,
+                'categoryVersion'=>$c->version(),
                 'alternatives'=>$linked?$this->options($d['categories']->where('kind',$c->kind)->where('id','!=',$c->id)):[],
             ];
         }
@@ -442,8 +471,9 @@ final class PageData
         }
         return [
             'title'=>'Recurring transactions','pending'=>$pending,'schedules'=>$schedules,'frequencies'=>$frequencies,
+            'categoryError'=>$d['errors']->has('category'),
             'categories'=>$this->options($d['categories'],old('category')),
-            'scheduleKey'=>is_string(old('key')) && Str::isUuid(old('key'))?old('key'):(string)Str::uuid(),
+            'scheduleKey'=>$this->submissionKey(true),
             'amount'=>old('amount'),'starts'=>old('starts',$today),'note'=>old('note'),
         ];
     }

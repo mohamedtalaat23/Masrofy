@@ -30,6 +30,24 @@ if (nav) {
   compact.addEventListener('change',arrange);
   arrange();
 }
+// On a phone, keep the purchase actions next to the balance they affect.
+const overview = $('.overview-summary');
+if (overview) {
+  const phone = matchMedia('(max-width:759px)');
+  const buttons = $('#page-buttons');
+  const totals = overview.querySelector('.stats');
+  const arrangeSummary = () => {
+    const focused = buttons.querySelector(':focus');
+    if (phone.matches) overview.querySelector('.hero').after(buttons,totals);
+    else {
+      $('.heading').append(buttons);
+      overview.append(totals);
+    }
+    focused?.focus({preventScroll:true});
+  };
+  arrangeSummary();
+  phone.addEventListener('change',arrangeSummary);
+}
 document.querySelectorAll('[data-open]').forEach(btn => btn.onclick = () => {
   document.getElementById(btn.dataset.open).showModal();
 });
@@ -57,12 +75,12 @@ if ($('#kind') && $('#reserve')) {
 }
 // Only the server can request confirmation. A changed transaction needs a new review.
 function clearAcknowledgement(event) {
-  if (!['amount','category','date','reserve','opening','label','rollover','reserve_key'].includes(event.target.name) && !event.target.name?.startsWith('slots[')) return;
+  if (!['amount','category','date','note','reserve','opening','label','rollover','reserve_key'].includes(event.target.name) && !event.target.name?.startsWith('slots[')) return;
   const ack = event.currentTarget.querySelector('input[name=ack]:enabled');
   if (ack) {
     ack.checked = false;
     ack.disabled = true;
-    event.currentTarget.querySelector('[name=reviewed_shortfall],[name=review]').disabled = true;
+    event.currentTarget.querySelectorAll('[name=reviewed_shortfall],[name=review]').forEach(field=>field.disabled=true);
     ack.closest('label').hidden = true;
     document.getElementById(ack.getAttribute('aria-describedby')).closest('.alert').hidden = true;
   }
@@ -73,8 +91,15 @@ document.querySelectorAll('#entry,#calculator,#monthly-plan').forEach(transactio
 });
 if ($('#add-slot')) {
   const list=$('#extra-slots');
-  const refresh=()=>$('#reserve').dispatchEvent(new Event('input',{bubbles:true}));
-  $('#add-slot').onclick=()=>{
+  const add=$('#add-slot');
+  const updateLimit=()=>add.disabled=list.childElementCount>=Number(list.dataset.max);
+  const refresh=()=>{
+    updateLimit();
+    $('#reserve').dispatchEvent(new Event('input',{bubbles:true}));
+  };
+  updateLimit();
+  add.onclick=()=>{
+    if (add.disabled) return;
     const clone=$('#slot-template').content.cloneNode(true);
     const key='r'+crypto.randomUUID();
     clone.querySelectorAll('input').forEach(input=>input.name=input.name.replace('ROWKEY',key));
@@ -86,23 +111,36 @@ if ($('#add-slot')) {
     if (!e.target.closest('[data-remove-slot]')) return;
     e.target.closest('.extra-slot').remove();
     refresh();
-    $('#add-slot').focus();
+    add.focus();
   };
 }
 if ($('#reserve-key')) $('#reserve-key').onchange=e=>{
   const left=e.target.selectedOptions[0].dataset.left;
   $('#reserve-hint').textContent='EGP '+left+' remains. Any amount above this will reduce your available spending money.';
 };
+// Use the server's decimal grammar for both previews. Empty input shows the calculator baseline.
+function previewPiastres(field) {
+  const match=/^([0-9]{1,8})(?:\.([0-9]{1,2}))?$/.exec(field.value.trim());
+  const value=match ? Number(match[1])*100 + Number((match[2] || '').padEnd(2,'0')) : 0;
+  const invalid=field.validity.badInput || (field.value!=='' && value===0);
+  field.setCustomValidity(invalid ? window.masrofyText('Enter a positive amount with up to 8 whole digits and 2 decimals.') : '');
+  return invalid ? null : value;
+}
 document.querySelectorAll('.contribution').forEach(f=>{
   const result=f.nextElementSibling;
   f.oninput=()=>{
-    const value=Math.round(Number(f.amount.value)*100);
+    const value=previewPiastres(f.amount);
+    if (value===null) {
+      result.textContent=f.amount.validationMessage;
+      return;
+    }
     const free=Number(f.dataset.free)-value;
     const egp=n=>(n/100).toLocaleString('en-US',{maximumFractionDigits:2})+' EGP';
     result.textContent=!value || !f.amount.validity.valid?'':free<0 || value>Number(f.dataset.limit)
       ?'Above your available money or remaining target.'
       :'After saving: '+egp(free)+' available · '+egp(Math.floor(free/Number(f.dataset.days)))+' / day';
   };
+  f.oninput();
 });
 if ($('#rollover')) {
   const updateSource = () => {
@@ -120,6 +158,17 @@ if (transactions) {
   const clearSearch = $('#clear-search');
   const rows = transactions.querySelectorAll('.item[data-category]');
   const fields = ['history-kind','history-from','history-to','history-min','history-max'].map(id=>document.getElementById(id)).filter(Boolean);
+  const toggle = $('#toggle-history');
+  const extra = $('#extra-history');
+  const expanded = show => {
+    extra.hidden = !show;
+    toggle.setAttribute('aria-expanded',String(show));
+  };
+  try { expanded(sessionStorage.getItem('masrofy.filters') !== 'compact'); } catch {}
+  toggle.onclick = () => {
+    expanded(extra.hidden);
+    try { sessionStorage.setItem('masrofy.filters',extra.hidden ? 'compact' : 'open'); } catch {}
+  };
   const fieldValue = id => document.getElementById(id)?.value || '';
   const piastres = value => value === '' ? null : Math.round(Number(value)*100);
   const applyFilter = () => {
@@ -140,6 +189,10 @@ if (transactions) {
       if (!row.hidden) visible++;
     }
     clearSearch.hidden = !search.value;
+    const active = fields.slice(1).filter(field=>field.value).length;
+    $('#filter-total').hidden = !active;
+    $('#filter-total').textContent = String(active);
+    $('#reset-history-filters').disabled = !active && !query && !filter.value && !kind;
     $('#match-count').textContent = rows.length && (query || filter.value || fields.some(field=>field.value))
       ? `Showing ${visible} of ${rows.length} ${rows.length === 1 ? 'entry' : 'entries'}` : '';
     const noMatches = rows.length > 0 && !visible;
@@ -169,7 +222,7 @@ $('#print-report')?.addEventListener('click', () => window.print());
 const tableRegion = $('.table-responsive');
 if (tableRegion) {
   const updateTabStop = () => {
-    tableRegion.tabIndex = tableRegion.scrollWidth > tableRegion.clientWidth ? 0 : -1;
+    tableRegion.tabIndex = tableRegion.scrollWidth > tableRegion.clientWidth || tableRegion.scrollHeight > tableRegion.clientHeight ? 0 : -1;
   };
   const resize = new ResizeObserver(updateTabStop);
   resize.observe(tableRegion);
@@ -178,21 +231,16 @@ if (tableRegion) {
 }
 const form = $('#calculator');
 if (form) {
-  const money = p => (p/100).toLocaleString('en-US',{
+  const formatAmount = p => (p/100).toLocaleString('en-US',{
     minimumFractionDigits:p%100 ? 2 : 0,maximumFractionDigits:2
-  }) + ' EGP';
+  });
   const show = () => {
     const result = form.querySelector('.result');
     result.replaceChildren();
-    // Match Laravel's trimmed Budget::MONEY input and BudgetCalculator::piastres.
-    const raw = form.amount.value;
-    const match = /^([0-9]{1,8})(?:\.([0-9]{1,2}))?$/.exec(raw.trim());
-    const amount = match ? Number(match[1])*100 + Number((match[2] || '').padEnd(2,'0')) : 0;
-    const invalid = raw !== '' && amount === 0;
-    const guidance = 'Enter a positive amount with up to 8 whole digits and 2 decimals.';
-    form.amount.setCustomValidity(invalid ? guidance : '');
-    if (invalid) {
-      result.textContent = guidance;
+    result.classList.remove('review');
+    const amount=previewPiastres(form.amount);
+    if (amount===null) {
+      result.textContent=form.amount.validationMessage;
       return;
     }
     const days = Number(form.dataset.days);
@@ -202,7 +250,10 @@ if (form) {
       const row = document.createElement('div');
       row.className = 'line';
       const number = document.createElement('b');
-      number.textContent = money(value);
+      const amount = document.createElement('bdi');
+      amount.dir = 'ltr';
+      amount.textContent = formatAmount(value);
+      number.append(amount,' EGP');
       row.append(label,number);
       result.append(row);
     }
@@ -213,6 +264,7 @@ if (form) {
     note.textContent = days===1?'Last day of the month.':'Tomorrow’s figure assumes no more spending today.';
     result.append(note);
     if (left<0) {
+      result.classList.add('review');
       const reserve = Math.max(0,Number(form.dataset.cash)-Number(form.dataset.free));
       line('Total shortfall',-left);
       if (reserve) line('Reserve shortfall',Math.min(reserve,-left));
@@ -250,3 +302,44 @@ if (form) {
     show();
   });
 }
+
+// Reuse the category palette on both pages. Keep precise labels in the DOM.
+function paintDonut(ring, slices) {
+  let edge = 0;
+  const stops = [...slices].map(slice => {
+    const start = edge;
+    edge += Number(slice.dataset.share);
+    const gap = slices.length > 1 ? Math.min(.45, (edge-start)/5) : 0;
+    const color = getComputedStyle(slice).getPropertyValue('--bar').trim();
+    return color+' '+start+'% '+(edge-gap)+'%, var(--surface) '+(edge-gap)+'% '+edge+'%';
+  });
+  ring.style.backgroundImage = stops.length ? 'conic-gradient('+stops.join(',')+')' : '';
+}
+function drawDonuts() {
+  document.querySelectorAll('.donut,.ring').forEach(ring => {
+    paintDonut(ring,ring.closest('section').querySelectorAll('[data-share]'));
+  });
+}
+drawDonuts();
+new MutationObserver(drawDonuts).observe(root,{attributes:true,attributeFilter:['data-bs-theme']});
+const spendingTotal = $('.donut b');
+if (spendingTotal?.textContent.trim().length > 8) spendingTotal.closest('.donut').classList.add('long-total');
+document.querySelectorAll('.stat strong').forEach(value => {
+  if (value.firstChild.textContent.trim().length > 7) value.closest('.stat').classList.add('large-stat');
+});
+
+// A delayed indicator avoids flashing on quick responses. Never change submitted fields.
+let pending;
+document.addEventListener('submit', event => {
+  const form = event.target;
+  if (event.defaultPrevented || form.action.endsWith('/settings/export')) return;
+  clearTimeout(pending);
+  pending = setTimeout(() => {
+    root.setAttribute('aria-busy','true');
+    form.setAttribute('aria-busy','true');
+  }, 220);
+});
+window.addEventListener('pageshow', () => {
+  clearTimeout(pending);
+  document.querySelectorAll('[aria-busy]').forEach(element=>element.removeAttribute('aria-busy'));
+});

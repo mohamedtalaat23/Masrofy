@@ -98,11 +98,18 @@
     for(const [type,name,value,target] of bars){
       const title=(type==='Goal'?tr('Goal','هدف'):tr('Reserve','محجوز'))+' · '+(root.hasAttribute('data-tour')?window.masrofyText(name):name);
       const pct=Math.floor(value*100/target);
-      const line=button(progress,title+' · '+pct+'%',()=>{line.nextElementSibling.hidden=!line.nextElementSibling.hidden});
+      const line=button(progress,title+' · '+pct+'%',()=>{
+        detail.hidden=!detail.hidden;
+        line.setAttribute('aria-expanded',String(!detail.hidden));
+      });
       line.className='meter-label';
       line.title=fmt(value)+' / '+fmt(target);
       line.style.setProperty('--pct',pct+'%');
-      node(progress,'p','muted',line.title).hidden=true;
+      const detail=node(progress,'p','muted',line.title);
+      detail.id='progress-detail-'+progressRows.length;
+      detail.hidden=true;
+      line.setAttribute('aria-controls',detail.id);
+      line.setAttribute('aria-expanded','false');
       progressRows.push([title,fmt(value),fmt(target)]);
     }
     if(!bars.length) node(progress,'p','muted',tr('No reserves or active goals.','مفيش مبالغ محجوزة أو أهداف حالية.'));
@@ -140,6 +147,7 @@
       if(missing)node(point,'span','gap-marker','—');
       else values.forEach((v,j)=>{
         const bar=node(point,'i',line?'dot':'column');
+        if (!line && v>0) bar.classList.add('positive');
         bar.style.background=colors[j];
         bar.style.setProperty('--y',(v/max*100)+'%');
       });

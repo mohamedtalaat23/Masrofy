@@ -462,9 +462,11 @@ Overview of your budget|ملخص ميزانيتك`.split('\n').map(row=>row.spli
         else localize(event.target);
       }
     }).observe(root,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['aria-label','placeholder','title','label']});
-    document.addEventListener('input',e=>e.target.setCustomValidity?.(''));
+    // Clear localized native errors before field-specific validation runs.
+    document.addEventListener('input',e=>e.target.setCustomValidity?.(''),true);
     document.addEventListener('invalid',e=>{
       const field=e.target, v=field.validity;
+      if (v.customError) return;
       field.setCustomValidity(v.valueMissing?'املا الخانة دي الأول.':v.typeMismatch?'راجع الصيغة اللي كتبتها.':
         v.tooShort?'اكتب على الأقل '+field.minLength+' حروف.':v.rangeUnderflow?'أقل قيمة مسموحة '+field.min:
         v.rangeOverflow?'أكبر قيمة مسموحة '+field.max:'اكتب قيمة صحيحة.');

@@ -1,33 +1,43 @@
 <template id="page-actions">
 <a class="secondary" href="/recurring"><i class="bi bi-arrow-repeat" aria-hidden="true"></i>Recurring</a>
-<a class="secondary" href="/categories">Categories</a><a class="primary" href="/entry"><i class="bi bi-plus-lg"></i>Add transaction</a></template>
+<a class="secondary" href="/categories"><i class="bi bi-tags" aria-hidden="true"></i>Categories</a>
+<a class="primary" href="/entry"><i class="bi bi-plus-lg"></i><template data-if="historical">Add a transaction for the current month</template><template data-unless="historical">Add transaction</template></a></template>
 <section class="panel" id="transactions">
-<form method="get" class="actions mb-3"><label for="history-month">Month</label><select id="history-month" name="month"><template data-each="months"><option value="[[value]]" data-selected="selected">[[label]]</option></template></select><button class="secondary">Show</button></form>
+<div class="between ledger-period"><h2>[[monthLabel]]</h2>
+<div class="ledger-controls actions"><form method="get" class="actions"><label for="history-month">Month</label><select id="history-month" name="month"><template data-each="months"><option value="[[value]]" data-selected="selected">[[label]]</option></template></select><button class="secondary">Show</button></form>
+<button type="button" id="toggle-history" class="secondary" aria-expanded="true" aria-controls="extra-history">
+<i class="bi bi-sliders" aria-hidden="true"></i>Filters<span id="filter-total" hidden></span>
+</button></div></div>
 <template data-if="historical"><p class="alert alert-info">Past month history is read-only.</p></template>
+<div class="ledger-body">
+<div class="ledger-filters">
 <div class="transaction-tools">
-<h2>[[monthLabel]]</h2>
 <div class="note-search">
 <label for="note-search">Search notes</label>
-<input id="note-search" type="search" placeholder="e.g. Campus lunch" autocomplete="off">
+<i class="bi bi-search" aria-hidden="true"></i><input id="note-search" type="search" placeholder="e.g. Campus lunch" autocomplete="off">
 <button type="button" class="plain" id="clear-search" aria-label="Clear search" hidden><i class="bi bi-x-lg" aria-hidden="true"></i></button>
 </div>
 <div>
 <label for="filter">Category</label>
 <select aria-label="Filter by category" id="filter"><option value="">All categories</option><template data-each="categories"><option value="[[id]]" data-translate="customName">[[name]]</option></template></select>
 </div>
-</div>
-<div class="history-filters mt-3">
 <label>Type<select id="history-kind"><option value="">All types</option><option value="expense">Expenses</option><option value="income">Income</option></select></label>
+</div>
+<div class="history-filters" id="extra-history">
 <label>From date<input type="date" id="history-from"></label>
 <label>To date<input type="date" id="history-to"></label>
 <label>Minimum amount (EGP)<input type="number" min="0" step=".01" id="history-min"></label>
 <label>Maximum amount (EGP)<input type="number" min="0" step=".01" id="history-max"></label>
-<button type="button" class="secondary" id="reset-history-filters">Reset filters</button>
+<button type="button" class="secondary" id="reset-history-filters"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>Reset filters</button>
 </div>
+</div>
+<div class="ledger-results">
 <p class="muted" id="match-count" role="status" aria-live="polite"></p>
+<div class="ledger-head" aria-hidden="true"><span>Description</span><span>Category</span><span>Date</span><span>Amount (EGP)</span></div>
 <template data-include="rows"></template>
 <div id="none" hidden class="empty">
 <p>No entries match your filters.</p>
 <button type="button" class="secondary mt-2" id="clear-filter">Clear filter</button>
 </div>
+</div></div>
 </section>

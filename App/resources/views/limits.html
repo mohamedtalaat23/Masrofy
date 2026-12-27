@@ -4,10 +4,12 @@
 <p class="muted mt-2">Set a spending target for each expense category. Limits track spending, including reserve expenses, without moving or locking any money. Enter zero to remove a limit.</p>
 <div class="limit-list">
 <template data-each="limits">
-<div class="tool-row">
-<div class="between flex-wrap"><b data-translate="customName">[[name]]</b><b>[[spentLabel]] EGP</b></div>
+<div class="tool-row" data-icon="[[icon]]">
+<div class="limit-info">
+<div class="between flex-wrap"><b><i class="bi bi-[[icon]]" aria-hidden="true"></i> <bdi data-translate="customName">[[name]]</bdi></b><b>[[spentLabel]] EGP</b></div>
 <template data-if="hasLimit"><template data-include="limit-progress"></template></template>
-<form method="post" action="/tools/limit" class="actions limit-form mt-2">
+</div>
+<form method="post" action="/tools/limit" class="actions limit-form">
 <input type="hidden" name="month" value="[[month]]"><input type="hidden" name="category" value="[[id]]">
 <label>Monthly limit (EGP)<input data-field="amount" data-scope="limit-[[id]]" aria-label="Monthly limit for [[name]]" type="number" name="amount" min="0" max="99999999.99" step=".01" required value="[[amountInput]]"></label>
 <button class="secondary">Save limit</button>

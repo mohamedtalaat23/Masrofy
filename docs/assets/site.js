@@ -82,7 +82,8 @@ if (transactions) {
     let visible = 0;
     for (const row of rows) {
       const categoryMatches = !filter.value || row.dataset.category === filter.value;
-      const noteMatches = !query || ((row.dataset.note || '')+' '+row.querySelector('b').textContent).toLowerCase().includes(query);
+      const noteMatches = !query || (row.dataset.note || '').toLowerCase().includes(query) ||
+        row.querySelector('b').textContent.toLowerCase().includes(query);
       row.hidden = !(categoryMatches && noteMatches);
       if (!row.hidden) visible++;
     }
@@ -133,7 +134,7 @@ if (form) {
     const amount = match ? Number(match[1])*100 + Number((match[2] || '').padEnd(2,'0')) : 0;
     const invalid = raw !== '' && amount === 0;
     const guidance = 'Enter a positive amount with up to 8 whole digits and 2 decimals.';
-    form.amount.setCustomValidity(invalid ? guidance : '');
+    form.amount.setCustomValidity(invalid ? window.masrofyText(guidance) : '');
     if (invalid) {
       result.textContent = guidance;
       return;

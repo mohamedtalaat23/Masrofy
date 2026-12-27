@@ -1,6 +1,6 @@
 <template id="page-actions"><a class="secondary" href="/alerts#preferences">Alert settings</a></template>
 <div class="grid2 settings">
-<section class="panel">
+<section class="panel"><i class="bi bi-person-circle settings-icon" aria-hidden="true"></i>
 <h2>Profile</h2>
 <form action="/settings/profile" class="stack mt-4" method="post">
 <label>Full name<input data-scope="profile" data-field="name" name="name" maxlength="60" required autocomplete="name" value="[[name]]"></label>
@@ -17,7 +17,7 @@
 <template data-if="demo">
 <section class="panel tint"><h2>Demo account</h2><p class="mt-2">You can try changing the display name. Create a personal account to manage your email and password.</p></section>
 </template><template data-unless="demo">
-<section class="panel">
+<section class="panel"><i class="bi bi-shield-lock settings-icon" aria-hidden="true"></i>
 <h2>Change password</h2>
 <form action="/settings/password" class="stack mt-4" method="post">
 <label>Current password<input data-scope="security" data-field="current_password" name="current_password" type="password" required autocomplete="current-password"></label>
@@ -30,14 +30,14 @@
 </template>
 </div>
 <template data-unless="demo">
-<section class="panel mt-3">
+<section class="panel mt-3 account-data">
 <h2>Personal data</h2><p class="muted mt-2">Download a JSON copy of your profile, budget history, goals, categories, limits, recurring entries and notifications.</p>
 <form method="post" action="/settings/export" class="stack mt-3">
 <label>Current password<input data-field="current_password" data-scope="export" type="password" name="current_password" required autocomplete="current-password"></label>
 <button class="secondary">Download personal data</button>
 </form>
 </section>
-<section class="panel mt-3">
+<section class="panel mt-3 account-data destructive">
 <h2>Delete account</h2><p class="muted mt-2">Permanently delete your account and all its personal budget history. Download your data first if you want to keep a copy.</p>
 <form method="post" action="/settings/delete" class="stack mt-3">
 <label>Current password<input data-field="current_password" data-scope="delete-account" type="password" name="current_password" required autocomplete="current-password"></label>

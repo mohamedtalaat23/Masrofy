@@ -28,7 +28,10 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  browser:
+    uses: ./.github/workflows/browser.yml
   deploy:
+    needs: browser
     if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -48,7 +51,7 @@ jobs:
         working-directory: App
         run: |
           composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader
-          for suite in money html planning migrations; do
+          for suite in money html planning migrations sync; do
             php tests/run.php "$suite"
           done
           composer audit --locked --no-interaction

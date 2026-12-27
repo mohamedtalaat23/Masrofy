@@ -56,7 +56,12 @@ if ($threshold?->getAttribute('aria-labelledby') !== 'alert-goal unit-goal' ||
     trim($alerts->evaluate('string(//*[@id="unit-goal"])')) !== 'days before') {
     throw new RuntimeException('Savings deadline and recurring thresholds need distinct accessible names.');
 }
+DB::enableQueryLog();
 $calculator = $visit('/');
+$ledgerReads = count(array_filter(DB::getQueryLog(), fn ($query) => str_contains($query['query'],'from "transactions"')));
+DB::disableQueryLog();
+DB::flushQueryLog();
+if ($ledgerReads !== 1) throw new RuntimeException("Dashboard made $ledgerReads ledger reads instead of one.");
 $form = [];
 foreach ($calculator->query("//form[@id='calculator']/input[@type='hidden']") as $input) {
     $form[$input->getAttribute('name')] = $input->getAttribute('value');
@@ -77,3 +82,26 @@ if ($visit('/transactions')->evaluate("string(//*[@data-note][1]/@data-note)")!=
     throw new RuntimeException('Expected safe round trip and updated balance.');
 }
 echo "PASS HTML views, forms, CSRF tokens, escaping and budget update with bounded category queries\n";
+
+$planId = DB::table('transactions')->where('note', $note)->value('monthly_plan_id');
+for ($batch = 0; $batch < 10; $batch++) {
+    $rows = [];
+    for ($i = 0; $i < 100; $i++) {
+        $rows[] = [
+            'monthly_plan_id'=>$planId, 'category_id'=>1, 'entry_date'=>'2026-12-01',
+            'amount_piastres'=>1, 'note'=>"History $batch-$i", 'submission_key'=>Illuminate\Support\Str::uuid(),
+        ];
+    }
+    DB::table('transactions')->insert($rows);
+}
+DB::flushQueryLog();
+DB::enableQueryLog();
+$history = $visit('/transactions');
+$queries = DB::getQueryLog();
+DB::disableQueryLog();
+$ledgerReads = count(array_filter($queries, fn ($query) => str_contains($query['query'],'from "transactions"')));
+if ($history->query("//*[starts-with(@data-note,'History ')]")->length !== 1000 ||
+    $ledgerReads !== 1 || count($queries) > 25) {
+    throw new RuntimeException('Large transaction history must render all rows with one ledger read and bounded queries.');
+}
+echo "PASS large transaction history with a single ledger read\n";

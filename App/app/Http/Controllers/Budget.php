@@ -12,6 +12,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class Budget {
+    public const MAX_EXTRA_RESERVES=40;
     private const MONEY=['required','string','regex:/^\d{1,8}(\.\d{1,2})?$/D'];
     private function fail(string $message,string $field='budget'){
         throw ValidationException::withMessages([$field=>$message]);
@@ -32,7 +33,7 @@ class Budget {
     private function extraReserves(Request $r,$plan,int $primary): array {
         $names=$primary?[mb_strtolower($r->label)]:[];
         $extra=[];
-        $r->validate(['slots'=>'sometimes|array|max:40']);
+        $r->validate(['slots'=>'sometimes|array|max:'.self::MAX_EXTRA_RESERVES]);
         foreach($r->input('slots',[]) as $key=>$row){
             if(!is_array($row) || !preg_match('/^r[a-z0-9-]{1,38}$/D',$key) ||
                 array_diff(array_keys($row),['name','amount']) ||
@@ -62,11 +63,14 @@ class Budget {
         return $message;
     }
 
-    // A plan or deletion review is valid only for this proposal and its exact impact.
+    // A review is valid only for this proposal and its exact impact.
+    private function reviewToken(Request $r,string $action,?array $before,array $after,array $proposal): string {
+        return hash_hmac('sha256',serialize([$r->user()->id,$r->input('month'),$action,
+            $before['version']??null,$proposal,$after['cash'],$after['reserve']]),config('app.key'));
+    }
     private function reviewChange(Request $r,string $action,?array $before,array $after,array $proposal){
         if($after['free']>=min(0,$before['free']??0)) return;
-        $review=hash_hmac('sha256',serialize([$r->user()->id,$r->input('month'),$action,
-            $before['version']??null,$proposal,$after['cash'],$after['reserve']]),config('app.key'));
+        $review=$this->reviewToken($r,$action,$before,$after,$proposal);
         if($r->boolean('ack') && $r->input('review')===$review) return;
         $r->session()->flash('changeReview',$review);
         $deleting=$action==='delete';
@@ -89,7 +93,8 @@ class Budget {
             }
         }
         $plan=$months->firstWhere('month_start',$month);
-        if($page==='transactions' && !$plan && !$r->has('month') && $months->isNotEmpty()){
+        if(in_array($page,['transactions','reports'],true) && !$plan && !$r->has('month')
+            && $format==='' && $months->isNotEmpty()){
             $plan=$months->first();
             $month=$plan->month_start;
         }
@@ -101,13 +106,19 @@ class Budget {
         $entries=collect();
         $entry=$summary=null;
         if($plan){
-            $entries=$plan->entries()->with('category')->orderByDesc('entry_date')->orderByDesc('id')->get();
+            $snapshot=StudentDay::snapshot($r,$month);
+            if($snapshot){
+                $plan=$snapshot['plan'];
+                $entries=$plan->entries;
+            } else {
+                $entries=$plan->entries()->with('category')->orderByDesc('entry_date')->orderByDesc('id')->get();
+            }
             if($page==='reports'){
                 $expenses=$entries->where('category.kind','expense');
                 if($format==='csv') return ExpenseCsv::download($plan->month_start,$expenses);
             }
             $plan->setRelation('entries',$entries);
-            $summary=Calc::summary($plan,$today->daysInMonth-$today->day+1);
+            $summary=$snapshot['summary']??Calc::summary($plan,$today->daysInMonth-$today->day+1);
             if($page==='entry' && $r->filled('id')) $entry=$entries->firstWhere('id',$r->integer('id')) ?? abort(404);
         }
         if($page==='reports'){
@@ -123,7 +134,7 @@ class Budget {
                         + Calc::change($summary[$key],$prior[$key]);
                 }
             }
-            $analytics=Analytics::report($r->user(),$plan,$today);
+            $analytics=Analytics::report($r->user(),$plan,$today,$summary);
             return view('reports',compact('analytics','today','months','month','plan','summary','page','money','expenses','previousMonth','comparison'));
         }
         $decimal=fn($n)=>number_format($n/100,2,'.','');
@@ -151,10 +162,14 @@ class Budget {
             $occurrence=StudentDay::pending($r->user())->where('o.id',$r->integer('occurrence'))->first()??abort(404);
         }
         $archive=$page==='goals' && $r->boolean('archive');
-        $goalQuery=$r->user()->goals()->with(['contributions'=>fn($q)=>$q->latest('id')]);
-        $goals=$archive
-            ? $goalQuery->whereNotNull('archived_at')->latest('archived_at')->get()
-            : $goalQuery->whereNull('archived_at')->orderBy('id')->get();
+        $goals=collect();
+        if($page==='goals' || $page==='dashboard'){
+            $goalQuery=$r->user()->goals()->with(['contributions'=>fn($q)=>$q->latest('id')]);
+            if($page==='dashboard') $goalQuery->limit(3);
+            $goals=$archive
+                ? $goalQuery->whereNotNull('archived_at')->latest('archived_at')->get()
+                : $goalQuery->whereNull('archived_at')->orderBy('id')->get();
+        }
         $extra=[];
         if($page==='dashboard'){
             $extra=['limits'=>Planning::limits($r->user(),$plan),'todaySpending'=>Planning::today($plan,$today,$summary),
@@ -246,6 +261,10 @@ class Budget {
             if($action==='delete'){
                 $plan->setRelation('entries',$plan->entries->except($entry->id));
                 $this->reviewChange($r,$action,$before,Calc::summary($plan,$days),[$entry->id,$entry->editVersion()]);
+                // Live rows already retain the creation key, including legacy rows.
+                // Keep just that key when deleting, in the same locked transaction.
+                DB::table('write_receipts')->insert(['monthly_plan_id'=>$plan->id,'action'=>'entry',
+                    'submission_key'=>strtolower($entry->submission_key)]);
                 $entry->delete();
                 return redirect('/transactions')->with('ok','Entry removed.');
             }
@@ -279,17 +298,20 @@ class Budget {
                 $goal->delete();
                 return redirect('/goals')->with('ok','Goal deleted. Earlier monthly reports are unchanged.');
             }
-            $r->validate(['amount'=>self::MONEY]);
+            $r->validate(['amount'=>self::MONEY,'key'=>'required|uuid']);
             $value=Calc::piastres($r->amount);
             if(!$value) $this->fail('Enter an amount greater than zero.','amount');
+            $key=strtolower($r->key);
+            $receipt=['monthly_plan_id'=>$plan->id,'action'=>$action,'submission_key'=>$key];
             if($action==='goal'){
+                if(DB::table('write_receipts')->where($receipt)->exists()) return redirect('/goals');
                 $r->validate(['name'=>'required|string|max:50']);
                 $user->goals()->create(['name'=>$r->name,'target_piastres'=>$value,'deadline'=>$this->deadline($r)]);
+                DB::table('write_receipts')->insert($receipt);
                 return redirect('/goals')->with('ok','Goal created.');
             }
-            $r->validate(['key'=>'required|uuid']);
-            $key=$r->key;
-            if($action==='entry' && !$entry && $plan->entries()->where('submission_key',$key)->exists()){
+            if($action==='entry' && !$entry && ($plan->entries()->where('submission_key',$key)->exists()
+                || DB::table('write_receipts')->where($receipt)->exists())){
                 return redirect('/transactions');
             }
             $plan->load('entries.category','contributions');
@@ -302,15 +324,17 @@ class Budget {
                     if($r->input('correction_version')!==Calc::correctionVersion($change,$s['version'])){
                         $this->fail('The contribution or balance changed. Review the current amount before correcting it.','stale');
                     }
-                } elseif($plan->contributions()->withTrashed()->where('submission_key',$r->key)->exists()){
+                } elseif($plan->contributions()->withTrashed()->where('submission_key',$key)->exists()){
                     return redirect('/goals');
+                } elseif($r->input('version')!==$s['version'] || $r->input('goal_version')!==$goal->version()){
+                    $this->fail('The goal or savings changed. Review the latest details.','stale');
                 }
                 $old=$change?->amount_piastres ?? 0;
                 $limit=min($s['free'],$goal->target_piastres-$goal->contributions->sum('amount_piastres'))+$old;
                 if($value>max($old,$limit)) $this->fail('You can set aside up to EGP '.Calc::egp(max($old,$limit)).' for this entry.','amount');
                 // Keep the original create UUID for the lifetime of the contribution.
                 if($change) $change->update(['amount_piastres'=>$value]);
-                else $goal->contributions()->create(['amount_piastres'=>$value,'submission_key'=>$r->key,
+                else $goal->contributions()->create(['amount_piastres'=>$value,'submission_key'=>$key,
                     'monthly_plan_id'=>$plan->id,'contributed_on'=>$today->toDateString()]);
                 return redirect('/goals')->with('ok','Savings and daily budget updated.');
             }
@@ -345,12 +369,19 @@ class Budget {
             // A stale review always rolls back. Calculate its revised impact under the same lock.
             $after=Calc::summary($plan->fresh(['entries.category','contributions']),$s['days']);
             $total=max(0,-$after['free']);
-            // Direct POSTs may acknowledge without a review field. Browser reviews must match exactly.
-            if($reviewed && $r->input('reviewed_shortfall')!==(string)$total) $stale=true;
-            if($total>0 && $after['free']<$s['free'] && ($stale || !$r->boolean('ack'))){
+            // An unconfirmed write rolls back. Bind the review to the fresh key
+            // that the recovery form will actually submit, including on edits.
+            $reviewKey=$reviewed ? $key : (string)Str::uuid();
+            $review=$this->reviewToken($r,'entry',$s,$after,[
+                $reviewKey,$entry?->id,$r->input('entry_version'),$occurrence?->id,$data
+            ]);
+            if($reviewed && ($r->input('reviewed_shortfall')!==(string)$total || $r->input('review')!==$review)) $stale=true;
+            if($total>0 && $after['free']<$s['free'] && ($stale || !$reviewed || !$r->boolean('ack'))){
                 $message=$this->shortfallMessage($after);
                 if($stale) $this->fail($staleMessage.' '.$message,'stale');
                 $r->session()->flash('reviewedShortfall',$total);
+                $r->session()->flash('reviewEntryKey',$reviewKey);
+                $r->session()->flash('changeReview',$review);
                 $this->fail($message.' Review and confirm to save.','shortfall');
             }
             if($stale) $this->fail($staleMessage,'stale');

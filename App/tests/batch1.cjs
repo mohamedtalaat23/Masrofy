@@ -112,7 +112,7 @@ assert(/^http:\/\/127\.0\.0\.1:\d+$/.test(base));
     await noAck();
     for(const change of [
       ()=>p.fill('#amount','1301'),()=>p.selectOption('#kind','2'),
-      ()=>p.fill('#date','2026-12-21'),()=>p.check('#use-reserve')
+      ()=>p.fill('#date','2026-12-21'),()=>p.check('#use-reserve'),()=>p.fill('#note','Updated')
     ]){
       await post('/entry',{...tx,amount:'1300.25'});
       assert.match(await p.innerText('.alert-danger'),/Total shortfall of EGP 100\.25\. Reserve shortfall of EGP 100\.25/);
@@ -121,8 +121,9 @@ assert(/^http:\/\/127\.0\.0\.1:\d+$/.test(base));
       await change();
       assert.equal(await p.isChecked('#shortfall'),false);
       assert.equal((await data('#entry')).ack,undefined);
+      assert.equal((await data('#entry')).review,undefined);
     }
-    console.log('PASS entry rollback, stale version, validation and four acknowledgement resets');
+    console.log('PASS entry rollback, stale version, validation and five acknowledgement resets');
 
     await go('/');
     await p.click('[data-open]');
@@ -258,6 +259,6 @@ assert(/^http:\/\/127\.0\.0\.1:\d+$/.test(base));
     assert.equal(new URL(p.url()).pathname,'/transactions');
     await noAck();
     assert.deepEqual(errors,[]);
-    console.log('PASS confirmed direct POST and improving negative balance');
+    console.log('PASS reviewed shortfall and improving negative balance');
   } finally {await browser.close()}
 })();

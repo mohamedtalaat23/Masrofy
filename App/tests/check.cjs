@@ -62,7 +62,7 @@ await go('/reports');await check('1,015 EGP');await go('/reports?month=2026-11-0
 await go('/');const stale=await preview('200');await send('/entry',stale);await send('/entry',{...stale,key:randomUUID()});await go('/');await check('balance changed');ok('T10 stale form');
 p=owner;await go('/goals');let gift={...await data('form[action="/save"] >> nth=0'),amount:'200'};
 await send('/save',gift);await go('/goals');await check('24%');await check('60%');await check('100 EGP');await go('/reports');await check('1,000 EGP');await check('-200 EGP');ok('T11 integrated savings');
-await go('/goals');await send('/goal',{...gift,name:'Books',amount:'100'});await go('/goals');
+await go('/goals');await send('/goal',{...await data('#create form'),name:'Books',amount:'100'});await go('/goals');
 const small={...await data('form.inline >> nth=-1'),amount:'120'};
 await send('/save',small);await go('/goals');await check('up to EGP 100');await send('/save',{...small,amount:'100'});await go('/goals');await check('Complete');ok('T12 target cap');
 await go('/reports?month=2026-11-01');await check('3,400 EGP');await go('/reports');await check('-300 EGP');ok('T13 previous savings excluded');

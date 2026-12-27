@@ -2,7 +2,7 @@
 .span-wide{grid-column:1/-1}
 .graph h3{font-size:18px;font-weight:800;margin:0 0 16px}
 #insights button{overflow-wrap:anywhere;min-width:44px;min-height:44px}
-#insights button[aria-pressed=true]{background:var(--deep);color:white;border-color:transparent}
+#insights button[aria-pressed=true]{background:var(--deep);color:var(--bg);border-color:transparent}
 #insights .actions button,.slice-label{padding:9px 12px;font-size:13px}
 #insights .result,.graph{overflow-wrap:anywhere}
 .ring{display:grid;place-items:center;width:min(186px,85%);aspect-ratio:1;margin:18px auto;border-radius:50%;background:var(--line)}
@@ -19,7 +19,8 @@
 .plot-point{position:relative;display:flex;flex:1;align-items:end;justify-content:center;gap:2px;border:none;background:none;color:var(--grey);padding:0 3px}
 .plot-point:hover,.plot-point:focus-visible{background:#5095841c}
 .plot-point small{position:absolute;top:calc(100% + 5px);font-size:10px;white-space:nowrap}
-.plot-point .column{height:max(2px,var(--y));width:23%;max-width:26px;border-radius:4px 4px 0 0}
+.plot-point .column{height:var(--y);width:23%;max-width:26px;border-radius:4px 4px 0 0}
+.plot-point .column.positive{min-height:2px}
 .plot-point .dot{position:absolute;bottom:var(--y);transform:translateY(50%);border-radius:50%;height:12px;width:12px}
 .gap-marker{margin:auto}
 .meter-label{border:0;background:none;color:var(--ink);font-weight:700;display:block;text-align:start;width:100%;margin:8px 0;padding:0}

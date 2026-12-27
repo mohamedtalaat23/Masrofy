@@ -39,6 +39,8 @@ function rollBackOne(?string $expected=null): void {
 
 migrate();
 rollBackOne();
+verify(!Schema::hasTable('write_receipts'),'Pristine receipt rollback failed');
+rollBackOne();
 verify(!Schema::hasColumn('transactions','edit_version'),'Pristine edit-version rollback failed');
 rollBackOne();
 verify(!Schema::hasTable('category_limits'),'Pristine category limits rollback failed');
@@ -48,6 +50,8 @@ rollBackOne();
 verify(!Schema::hasTable('schedules'),'Pristine student tool rollback failed');
 rollBackOne();
 verify(!Schema::hasColumn('goal_contributions','deleted_at'),'Pristine savings rollback failed');
+rollBackOne();
+verify(!Schema::hasColumn('savings_goals','archived_at'),'Pristine archive rollback failed');
 migrate();
 echo "PASS clean installation can roll back and reapply feature migrations\n";
 
@@ -62,6 +66,16 @@ $gift=DB::table('goal_contributions')->insertGetId([
 ]);
 
 $creationKey='33333333-3333-4333-8333-333333333333';
+$past=DB::table('monthly_plans')->insertGetId([
+    'user_id'=>$user,'month_start'=>'2026-11-01','opening_piastres'=>1000,'reserve_piastres'=>0,
+]);
+DB::table('write_receipts')->insert(['monthly_plan_id'=>$past,'action'=>'entry','submission_key'=>$creationKey]);
+rollBackOne('Cannot roll back write receipts');
+verify(DB::table('write_receipts')->count()===1,'Active receipt was lost');
+DB::table('monthly_plans')->where('id',$past)->delete();
+verify(DB::table('write_receipts')->count()===0,'Deleting a plan failed to remove its receipts');
+rollBackOne();
+echo "PASS rollback protects receipts and deleting the plan clears them\n";
 $entry=DB::table('transactions')->insertGetId([
     'monthly_plan_id'=>$plan,'category_id'=>1,'amount_piastres'=>500,
     'entry_date'=>'2026-12-22','submission_key'=>$creationKey,
@@ -69,6 +83,7 @@ $entry=DB::table('transactions')->insertGetId([
 rollBackOne();
 migrate();
 $legacy=App\Models\Transaction::findOrFail($entry);
+rollBackOne(); // write receipts
 verify($legacy->editVersion()===$creationKey && $legacy->amount_piastres===500,'Upgrade changed a legacy transaction');
 $editVersion='44444444-4444-4444-8444-444444444444';
 $legacy->forceFill(['edit_version'=>$editVersion])->save();
@@ -94,6 +109,7 @@ $schedule=DB::table('schedules')->insertGetId([
     'starts'=>'2026-12-22','next_due'=>'2026-12-23',
 ]);
 migrate();
+rollBackOne(); // write receipts
 rollBackOne(); // transaction edit versions
 rollBackOne(); // category limits and email verification
 verify(DB::table('schedules')->where('id',$schedule)->value('amount')==2500,'Legacy schedule changed');
@@ -144,3 +160,11 @@ DB::table('password_reset_tokens')->where('email','fixture@example.invalid')->de
 rollBackOne();
 verify(DB::table('goal_contributions')->where('id',$gift)->value('amount_piastres')==5000,'Safe rollback changed saved money');
 echo "PASS soft-deleted savings and reset tokens are protected, with a safe rollback for unused features\n";
+DB::table('savings_goals')->where('id',$goal)->update(['target_piastres'=>5000,'archived_at'=>'2026-12-22 12:00:00']);
+rollBackOne('Cannot roll back goal archives');
+verify(DB::table('savings_goals')->where('id',$goal)->value('archived_at')==='2026-12-22 12:00:00','Archive marker lost');
+DB::table('savings_goals')->where('id',$goal)->update(['archived_at'=>null]);
+rollBackOne();
+migrate();
+verify(Schema::hasColumn('savings_goals','archived_at') && Schema::hasTable('write_receipts'),'Feature reapplication failed');
+echo "PASS archived goals prevent rollback and restored goals allow a safe downgrade\n";

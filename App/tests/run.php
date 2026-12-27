@@ -1,8 +1,8 @@
 <?php
 
 $suite = $argv[1] ?? '';
-if (!in_array($suite, ['money', 'html', 'planning', 'migrations'], true)) {
-    fwrite(STDERR, "Choose a test suite: money, html, planning or migrations.\n");
+if (!in_array($suite, ['money', 'html', 'planning', 'migrations', 'sync'], true)) {
+    fwrite(STDERR, "Choose a test suite: money, html, planning, migrations or sync.\n");
     exit(2);
 }
 

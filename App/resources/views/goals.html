@@ -25,10 +25,12 @@
 <input type="hidden" name="key" data-uuid>
 <input type="hidden" name="version" value="[[version]]">
 <input type="hidden" name="goal" value="[[goalId]]">
+<input type="hidden" name="goal_version" value="[[goalVersion]]">
 <label>Contribution (EGP)<input data-field="amount" data-scope="goal-[[goalId]]" name="amount" type="number" min=".01" step=".01" max="99999999.99" placeholder="0.00" required value="[[contribution]]"></label>
 <button class="primary">Save money</button></form><output class="contribution-preview muted mt-2" aria-live="polite"></output>
 </template>
-<details class="mt-3" data-bind-open="historyOpen"><summary>Contribution history ([[count]])</summary>
+<div class="goal-actions">
+<details data-bind-open="historyOpen"><summary>Contribution history ([[count]])</summary>
 <template data-each="gifts">
 <div class="line"><span>[[date]]</span><b>[[amount]] EGP</b></div>
 <template data-if="editable">
@@ -45,6 +47,7 @@
 <template data-unless="archive">
 <a class="manage-link" href="/manage-goal?goal=[[goalId]]"><i aria-hidden="true" class="bi bi-pencil"></i>Edit or delete goal</a>
 </template>
+</div>
 </section>
 </template><template data-unless="goals">
 <section class="panel">
@@ -66,6 +69,7 @@
 <section class="panel" id="create"><h2>New goal</h2>
 <form method="post" action="/goal" class="stack mt-4">
 <input type="hidden" name="month" value="[[month]]">
+<input type="hidden" name="key" value="[[goalKey]]">
 <label>Goal name<input data-scope="create" data-field="name" maxlength="50" name="name" required placeholder="e.g. New headphones" value="[[name]]"></label>
 <label>Target (EGP)<input data-scope="create" data-field="amount" type="number" required name="amount" min=".01" step=".01" max="99999999.99" placeholder="0.00" value="[[amount]]"></label>
 <label>Deadline (optional)<input data-field="deadline" data-scope="create" type="date" name="deadline" value="[[deadline]]"></label>

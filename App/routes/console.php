@@ -4,6 +4,7 @@ use App\Models\User;
 use Illuminate\Support\Facades\{Artisan,Cache,Schedule};
 
 Artisan::command('masrofy:daily',function(){
+    $this->callSilent('auth:clear-resets');
     $this->info('Expired demos removed: '.StudentDay::cleanup());
     User::chunkById(100,function($users){
         foreach($users as $user) StudentDay::sync($user);

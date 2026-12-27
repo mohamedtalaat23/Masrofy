@@ -7,13 +7,16 @@
 <p class="eyebrow">[[kind]] <template data-if="retired"> · Archived </template></p>
 <template data-if="retired">
 <form method="post" class="actions" action="/tools/reactivate">
+<input type="hidden" name="category_version" value="[[categoryVersion]]">
 <input type="hidden" name="id" value="[[id]]"><b translate="no">[[name]]</b><button class="secondary">Restore</button></form>
 </template><template data-unless="retired">
 <form method="post" class="actions" action="/tools/rename">
+<input type="hidden" name="category_version" value="[[categoryVersion]]">
 <input type="hidden" name="id" value="[[id]]">
 <label class="flex-grow-1">Category name<input name="name" value="[[name]]" required maxlength="40"></label>
 <button class="secondary align-self-end">Rename</button></form>
 <form method="post" class="actions mt-2" action="/tools/retire">
+<input type="hidden" name="category_version" value="[[categoryVersion]]">
 <input type="hidden" name="id" value="[[id]]">
 <template data-if="linked">
 <label class="flex-grow-1">Replace on schedules and pending entries

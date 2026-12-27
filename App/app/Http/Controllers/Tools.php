@@ -78,7 +78,9 @@ class Tools {
                     'frequency'=>'required|in:daily,weekly,monthly,yearly','note'=>'nullable|string|max:120','category'=>'required|integer']);
                 $amount=BudgetCalculator::piastres($r->amount);
                 if(!$amount) $fail('Enter an amount greater than zero.');
-                $cat=$available()->findOrFail($r->integer('category'));
+                $cat=$available()->find($r->integer('category'));
+                if(!$cat) throw ValidationException::withMessages(['category'=>'Choose an active category for this schedule.'])
+                    ->redirectTo('/recurring');
                 DB::table('schedules')->insert(['user_id'=>$user->id,'category_id'=>$cat->id,'amount'=>$amount,
                     'note'=>$r->note,'starts'=>$r->starts,'next_due'=>$r->starts,'frequency'=>$r->frequency,'submission_key'=>$key]);
                 return redirect('/recurring')->with('ok','Schedule added.');
@@ -95,6 +97,10 @@ class Tools {
             }
             $category=$task==='create-category' ? new Category :
                 Category::where('user_id',$user->id)->findOrFail($r->integer('id'));
+            if($category->exists && ($r->input('category_version')!==$category->version()
+                || (bool)$category->retired!==($task==='reactivate'))){
+                return redirect('/categories')->withErrors(['stale'=>'This category changed. Review the latest categories and try again.']);
+            }
             if($task==='retire'){
                 $affected=$owned()->where('category_id',$category->id)
                     ->where(fn($q)=>$q->whereNotNull('next_due')->orWhereExists(fn($o)=>$o->from('occurrences')->whereColumn('schedule_id','schedules.id')->where('status','pending')));
@@ -118,7 +124,7 @@ class Tools {
                     ->where('kind',$category->kind)->whereRaw('lower(name)=lower(?)',[$category->name])->where('id','!=',$category->id??0)->exists()){
                     $fail('This category already exists. Check archived categories too.');
                 }
-                $category->retired=false;
+                if($task==='reactivate') $category->retired=false;
             }
             $category->save();
             return redirect('/categories')->with('ok','Categories updated.');

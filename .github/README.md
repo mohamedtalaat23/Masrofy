@@ -24,7 +24,7 @@ InfinityFree runs the PHP application and hosts its MySQL database. The separate
 
 The [GitHub Actions workflow](https://github.com/mohamedtalaat23/Masrofy/blob/main/.github/workflows/deploy-infinityfree.yml) updates an **existing** InfinityFree installation. A push to `main` triggers it when files under `App/`, the [deployment script](https://github.com/mohamedtalaat23/Masrofy/blob/main/.github/deploy_infinityfree.py) or the workflow itself change. README-only edits skip this deployment.
 
-1. **Check the code.** Pull requests and deployments install locked dependencies on PHP 8.4, run the four PHP suites, check PHP syntax and audit the lockfile. Pull requests run these checks without production credentials.
+1. **Check the code.** Pull requests and deployments install locked dependencies on PHP 8.4, run the five PHP suites, check PHP syntax and audit the lockfile. The deployment also requires all 16 Chrome suites to pass. Pull requests run these checks without production credentials.
 2. **Check the database schema.** The script compares migration files with the server copies. If they differ, the automatic run stops before upload. Back up the database, apply the required changes through phpMyAdmin, then run **Deploy Masrofy to InfinityFree** manually on `main` with `migrations_applied` selected. The workflow does not run production migrations.
 3. **Transfer changes.** The script reads FTP credentials from GitHub Actions secrets, connects over encrypted FTPS and syncs changed application files to `/htdocs`. It reads uploads back to verify them, removes obsolete managed files and records the deployed commit and file hashes. The server’s `.env`, runtime storage and hosting rules stay in place.
 4. **Check the live app.** The workflow looks for the sign-in form at `/login`. An unexpected response fails the job. A connection failure or InfinityFree browser challenge produces a warning and requires a browser check. After the transfer finishes, open the live link, try the demo, check **Reports** and sign out. A visitor may see a temporary error while files are being replaced.
@@ -55,7 +55,7 @@ The Laravel 12 app uses PHP 8.2.12 or later compatible PHP 8.x, Composer 2 and M
 - **Review and recovery.** A transaction that creates or worsens a shortfall requires a separate acknowledgement. Invalid fields have linked errors. Stale balances require a fresh review. The calculator reopens after rejection, and a failed goal correction reopens the matching history.
 - **Goals.** Current-month corrections adjust only the difference. Archive completed goals and restore them from read-only history without changing monthly reports.
 - **Reports.** The heading identifies the selected month. **Print report** uses a light layout (`@media print`) even in dark mode. The month-over-month comparison covers income, expenses, savings including archived contributions, and available money. It requires a plan for the immediately preceding calendar month. The current month is marked **Month to date**. Zero or negative baselines show the EGP change with a dash for the percentage.
-- **Export CSV.** Signed-in users download their selected month’s expenses only at `/reports?month=YYYY-MM-01&format=csv`. The file `masrofy-expenses-YYYY-MM.csv` uses UTF-8 with a BOM in Arabic. The English export uses UTF-8 without a BOM and the header `Date,Category,Description,Amount (EGP),Uses reserve`. EGP amounts have two decimals and no grouping. An apostrophe neutralizes formula-like category and description text.
+- **Export CSV.** See [CSV exports](#csv-exports) for the format in each language.
 
 Light and dark themes sync across tabs via `masrofy.theme`. Both use tabular numerals (`tabular-nums`), contrasting borders and progress bars, visible focus and controls at least 44 px tall for theme, dialog Close and history summaries. **Skip to content** bypasses navigation. Tab order follows the visual layout, the calculator contains focus and returns it on close, and overflowing expense tables scroll by keyboard.
 
@@ -73,7 +73,7 @@ Run `php artisan migrate` in App before using these changes on an existing insta
 
 - **Editing in two tabs.** Saving an edit changes the transaction version, even for a note alone. An older edit or delete form shows the latest saved details. Reapply your intended change after reviewing them. Retrying the original creation form for an edited transaction leaves the saved transaction intact.
 - **Plan changes and deletions.** If saving a plan or removing income creates or increases a shortfall, the app shows the total and any reserve and cash portions before writing. Check the acknowledgement and submit again to proceed. Changing the proposal or the balance requires another review. An improvement can go through immediately.
-- **Shortfalls.** The balance version includes the configured reserve even when none remains. The browser sends the exact shortfall reviewed in piastres. If the version or amount changes, review the refreshed figures before confirming again.
+- **Shortfalls.** The balance version includes the configured reserve even when none remains. Confirmation binds the reviewed shortfall to the proposed entry and current balances. Review the refreshed figures if either changes.
 - **Savings.** Corrections preserve the original contribution UUID so replaying the original submission cannot create another contribution. A correction version token rejects edits based on an outdated contribution or balance.
 - **Calculator.** Both previews follow the server’s amount rules. After trimming spaces, enter a positive amount with 1–8 whole digits and optionally a decimal point followed by 1–2 digits. Omit grouping commas. Empty input shows the baseline and invalid input hides estimates.
 - **Transactions and reports.** A note of `0` stays visible and searchable. Nonzero percentage changes that round to zero show **Up** or **Down** with `<0.1%` instead of `-0%` or `+0%`. The static tour’s printed report includes a print-only notice identifying the figures as fictional.
@@ -104,20 +104,40 @@ Keep `php artisan schedule:work` running in a separate terminal for unattended h
 
 The updated source includes signed email verification for new accounts and changed addresses, password-protected personal JSON export, confirmed account deletion, category limits, today's allowance tracker, recurring-entry forecasting and historical transaction filters. Apply the migration and configure an [external SMTP provider](https://forum.infinityfree.com/t/emails-from-my-website-arent-working/49242/1) before deploying mandatory verification. See [Local mail](#accounts-savings-and-rollover) for test setup.
 
+## CSV exports
+
+Signed-in users can download their selected month’s expenses at `/reports?month=YYYY-MM-01&format=csv`. The file name is `masrofy-expenses-YYYY-MM.csv`. EGP amounts use two decimals without grouping. An apostrophe protects formula-like category and description text.
+
+| Selected language | Encoding | Header | Reserve flags |
+| --- | --- | --- | --- |
+| English | UTF-8 without BOM | `Date,Category,Description,Amount (EGP),Uses reserve` | `Yes` / `No` |
+| Egyptian Arabic | UTF-8 with BOM | `التاريخ,التصنيف,الوصف,المبلغ بالجنيه,من الاحتياطي` | `أيوه` / `لأ` |
+
+## Upgrading from the December 26 release
+
+The previous application release was `bbcaac9`, deployed on December 26, 2026. It retains each transaction's creation UUID through edits and uses a separate nullable edit version. It included seven migrations. See the [verified production run](https://github.com/mohamedtalaat23/Masrofy/actions/runs/52009143938).
+
+Back up the database and keep the application key. Run `php artisan migrate` in `App` before serving updated code. On InfinityFree, apply [the eighth migration](../App/database/migrations/2026_12_27_000007_add_write_receipts.php) through phpMyAdmin before confirming the migration gate. Create `write_receipts` with `monthly_plan_id` (unsigned BIGINT referencing `monthly_plans.id` with cascading delete), `action` (VARCHAR(8)) and `submission_key` (CHAR(36)). All three columns are required and form the primary key in that order. Verify the table and record `2026_12_27_000007_add_write_receipts` in Laravel’s migrations table with the next batch number. The archive migration only changes rollback safety and needs no reapplication.
+
+Receipts prevent duplicate goals and retries of deleted purchases. They contain no amounts or notes, are excluded from personal exports and persist until the plan or account is deleted. Previously deleted submission keys cannot be recovered.
+
 ## Automated checks
 
-Run the four PHP suites and browser suites from [Masrofy/App/](../App/) with Composer dependencies installed. The PHP checks cover money, HTML rendering, form submission, verification, planning, personal data and migration rollback protection.
+Run the five PHP suites and browser suites from [Masrofy/App/](../App/) with Composer dependencies installed. The PHP checks cover money, HTML rendering, form submission, verification, planning, personal data and migration rollback protection.
 
 The [project audit](AUDIT.md) records the findings, test results and release steps for the transaction migration.
-
-The final application release is `bbcaac9`, deployed on December 26, 2026. It retains each transaction's creation UUID through edits and uses a separate nullable edit version. All seven schema migrations are included. See the [verified production run](https://github.com/mohamedtalaat23/Masrofy/actions/runs/52009143938).
 
 ```powershell
 php tests/run.php money
 php tests/run.php html
 php tests/run.php migrations
 php tests/run.php planning
+php tests/run.php sync
 ```
+
+From the repository root, run `python .github/test_browser.py` to execute all 16 Chrome suites. Use `--suite write-guards --suite audit-ui` for the two new suites. Install Composer dependencies in `App`, put PHP with PDO SQLite and Node.js on `PATH`, install Google Chrome and set `NODE_PATH` to the absolute directory containing the Playwright package (the `node_modules` directory). The runner copies the app into temporary storage, starts local servers and creates a fresh key, SQLite database and mail log per suite.
+
+### Running browser scripts manually
 
 Browser checks require Node.js, the `playwright` package available to Node and Google Chrome. **The Laravel browser scripts write records.** Use an isolated Laravel server with `DEMO_ENABLED=true`, a separate test key and isolated storage, plus a migrated, disposable SQLite database. Leave your local `.env`, application keys and non-disposable databases untouched.
 

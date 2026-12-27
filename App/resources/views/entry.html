@@ -2,7 +2,7 @@
 <section class="panel">
 <form method="post" class="stack" id="entry">
 <input type="hidden" name="month" value="[[month]]">
-<input type="hidden" name="key" data-uuid>
+<input type="hidden" name="key" value="[[entryKey]]">
 <input type="hidden" name="version" value="[[version]]">
 <template data-if="occurrence">
 <input type="hidden" name="occurrence" value="[[occurrenceId]]">
@@ -14,13 +14,13 @@
 <input type="hidden" name="entry_version" value="[[entryVersion]]">
 </template>
 <label>Amount (EGP)<input data-field="amount" required name="amount" type="number" min=".01" max="99999999.99" step=".01" placeholder="0.00" value="[[amount]]"></label>
-<label>Category<select name="category" data-field="category">
+<div class="paired"><label>Category<select name="category" data-field="category">
 <template data-each="groups">
 <optgroup label="[[label]]"><template data-each="categories">
 <option data-bind-custom="customName" data-kind="[[groupKind]]" value="[[id]]" data-selected="selected">[[label]] · [[name]]</option>
 </template></optgroup>
 </template></select></label>
-<label>Date<input data-field="date" type="date" name="date" required min="[[month]]" max="[[today]]" value="[[date]]"></label>
+<label>Date<input data-field="date" type="date" name="date" required min="[[month]]" max="[[today]]" value="[[date]]"></label></div>
 <label>Description (optional)<input data-field="note" name="note" placeholder="e.g. Lunch on campus" value="[[note]]" maxlength="120"></label>
 <template data-if="options">
 <input type="hidden" name="reserve" value="0">
@@ -47,6 +47,7 @@ EGP 0 left. The reserve is used up. Checking this box still tags the expense, bu
 <template data-if="shortfall">
 <label class="check">
 <input type="hidden" name="reviewed_shortfall" value="[[reviewed]]">
+<input type="hidden" name="review" value="[[review]]">
 <input data-field="shortfall" name="ack" value="1" type="checkbox">I understand the total shortfall and want to save this entry.</label>
 </template>
 <div class="actions"><button class="primary">[[submit]]</button><a href="/transactions" class="secondary">Cancel</a></div>
@@ -63,8 +64,8 @@ EGP 0 left. The reserve is used up. Checking this box still tags the expense, bu
 <button class="plain text-danger mt-3"><i class="bi bi-trash"></i> Delete transaction</button></form>
 </template>
 </section>
-<section class="panel"><h2>Before this change</h2>
-<div class="line">Available to spend<b>[[free]] EGP</b></div>
+<section class="panel context"><h2><i class="bi bi-wallet2" aria-hidden="true"></i> Before this change</h2>
+<div class="line">Available to spend<b><bdi dir="ltr">[[free]]</bdi> EGP</b></div>
 <div class="line">Remaining reserve<b>[[reserve]] EGP</b></div>
 <p class="muted mt-3">Amounts are positive. The category determines whether you received or spent the money.</p>
 </section></div>

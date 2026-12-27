@@ -93,7 +93,7 @@ assert(/^http:\/\/127\.0\.0\.1:\d+$/.test(base));
         await go(path);
         assert.equal(await theme.getAttribute('aria-pressed'),'true');
         assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),width+path);
-        assert(await p.evaluate(()=>getComputedStyle(document.body).backgroundColor==='rgb(14, 25, 31)'));
+        assert(await p.evaluate(()=>getComputedStyle(document.body).backgroundColor==='rgb(16, 20, 31)'));
       }
     }
     await go('/');

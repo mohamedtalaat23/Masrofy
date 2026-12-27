@@ -1,13 +1,17 @@
 <div class="rows">
 <template data-each="rows">
-<div class="item" data-category="[[categoryId]]" data-bind-note="filterable" data-date="[[isoDate]]" data-amount="[[rawAmount]]" data-kind="[[kind]]">
-<i class="disc bi bi-[[icon]]"></i>
-<div class="flex-grow-1"><b data-translate="customLabel">[[label]]</b>
-<small><span data-translate="customName">[[category]]</span> · [[date]][[reserveSuffix]]</small></div>
+<div class="item" data-icon="[[icon]]" data-category="[[categoryId]]" data-bind-note="filterable" data-date="[[isoDate]]" data-amount="[[rawAmount]]" data-kind="[[kind]]">
+<i aria-hidden="true" class="disc bi bi-[[icon]]"></i>
+<div class="flex-grow-1"><b dir="auto" data-translate="customLabel">[[label]]</b>
+<small><span data-translate="customName" dir="auto">[[category]]</span>[[reserveSuffix]]<span class="compact-date"> · [[date]]</span></small></div>
+<time datetime="[[isoDate]]">[[date]]</time>
 <div class="amount">
-<b class="[[color]]">[[sign]][[amount]] EGP</b>
-<template data-if="canEdit"><a class="plain" aria-label="Edit [[label]]" href="/entry?id=[[id]]"><i class="bi bi-pencil"></i></a></template>
+<b class="[[color]]"><bdi dir="ltr">[[sign]][[amount]]</bdi> EGP</b>
+<template data-if="canEdit"><a class="plain" aria-label="Edit [[label]]" href="/entry?id=[[id]]"><i aria-hidden="true" class="bi bi-pencil"></i></a></template>
 </div>
 </div>
-</template><template data-unless="rows"><p class="empty">Nothing recorded this month. <a href="/entry">Add a transaction</a></p></template>
+</template><template data-unless="rows">
+<template data-if="historical"><p class="empty">This month has no transactions.</p></template>
+<template data-unless="historical"><p class="empty">Nothing recorded this month. <a href="/entry">Add a transaction</a></p></template>
+</template>
 </div>

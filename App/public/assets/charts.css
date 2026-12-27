@@ -1,31 +1,51 @@
-.graph-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start}
-.span-wide{grid-column:1/-1}
-.graph h3{font-size:18px;font-weight:800;margin:0 0 16px}
-#insights button{overflow-wrap:anywhere;min-width:44px;min-height:44px}
-#insights button[aria-pressed=true]{background:var(--deep);color:white;border-color:transparent}
-#insights .actions button,.slice-label{padding:9px 12px;font-size:13px}
-#insights .result,.graph{overflow-wrap:anywhere}
-.ring{display:grid;place-items:center;width:min(186px,85%);aspect-ratio:1;margin:18px auto;border-radius:50%;background:var(--line)}
-.ring b{display:grid;place-items:center;background:var(--bg);width:75%;height:75%;border-radius:50%;padding:8px;text-align:center;font-size:16px}
-.slice-label{display:inline-flex;margin:4px;max-width:calc(100% - 8px)}
-.plot-legend{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0 8px;font-size:13px}
-.plot-legend span,.slice-label{align-items:center;gap:6px}
-.plot-legend span{display:inline-flex}
-.plot-legend span:before,.slice-label:before{content:"";background:var(--bar);border-radius:50%;width:10px;height:10px;flex:none}
+/* Report controls, chart marks and their keyboard-accessible figures. */
+#insights{padding-top:8px}
+#insights .result{background:var(--sky);color:var(--ink);font-size:.8125rem;line-height:1.6}
+#insights button{min-height:44px;overflow-wrap:anywhere}
+#insights button[aria-pressed=true]{background:var(--action);color:var(--on-action);border-color:transparent}
+#insights>.between>.actions{gap:0;background:var(--inset);padding:4px;border-radius:12px}
+#insights>.between button:not([aria-pressed=true]){background:transparent;box-shadow:none;border-color:transparent}
+#insights .secondary{padding:8px 12px;font-size:.8125rem}
+.graph-grid{align-items:stretch;gap:1px;background:var(--line);border-block:1px solid var(--line)}
+.graph-grid .graph{padding:var(--pad);border:0;border-radius:0;box-shadow:none}
+.graph{overflow-wrap:anywhere}
+
+.graph h3{margin-bottom:12px}
+.daily-graph{grid-column:1/-1}
+.ring{width:min(156px,85%);margin:16px auto}
+.ring b{font-size:.9375rem;text-align:center;color:var(--ink);padding:8px}
+.slice-label,.plot-legend span{display:inline-flex;align-items:center;gap:8px}
+.slice-label{margin-block:4px;margin-inline-end:8px;max-width:calc(100% - 8px)}
+.plot-legend{display:flex;flex-wrap:wrap;gap:4px 16px;margin:12px 0 8px;font-size:.8125rem}
+.plot-frame{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;margin-top:4px}
 .plot-wrap,.figure-scroll{overflow-x:auto;scrollbar-width:thin;scrollbar-color:var(--control-border) transparent;padding:8px}
-.plot-tip{display:block;min-height:46px;font-weight:700;font-size:13px}
-.plot{height:154px;position:relative;display:flex;margin:14px 0 34px;background:repeating-linear-gradient(0deg,var(--line) 0 1px,transparent 1px 25%)}
+.missing{color:var(--grey);font-size:inherit}
+.plot-tip{display:block;min-height:40px;font-weight:650;font-size:.8125rem}
+.plot-scale,.plot{height:156px;margin-top:8px}
+.plot-scale{display:flex;flex-direction:column;justify-content:space-between;color:var(--grey);font-size:.75rem;text-align:end;line-height:16px;height:172px}
+.plot{position:relative;display:flex;margin-bottom:28px;border-top:1px solid var(--line);background:repeating-linear-gradient(0deg,var(--line) 0 1px,transparent 1px 25%)}
 .plot svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.plot-point{position:relative;display:flex;flex:1;align-items:end;justify-content:center;gap:2px;border:none;background:none;color:var(--grey);padding:0 3px}
-.plot-point:hover,.plot-point:focus-visible{background:#5095841c}
-.plot-point small{position:absolute;top:calc(100% + 5px);font-size:10px;white-space:nowrap}
-.plot-point .column{height:max(2px,var(--y));width:23%;max-width:26px;border-radius:4px 4px 0 0}
-.plot-point .dot{position:absolute;bottom:var(--y);transform:translateY(50%);border-radius:50%;height:12px;width:12px}
+.plot-point{position:relative;display:flex;flex:1;align-items:end;justify-content:center;gap:2px;border:0;background:none;color:var(--grey);padding:0}
+.plot-point:is(:hover,:focus-visible){background:var(--inset);color:var(--ink)}
+.plot-point small{position:absolute;top:calc(100% + 8px);font-size:.75rem;white-space:nowrap}
+.plot-point .column{height:var(--y);width:23%;max-width:24px;border-radius:4px 4px 0 0}
+.plot-point .column.positive{min-height:2px}
+.plot-point .dot{position:absolute;bottom:var(--y);transform:translateY(50%);border-radius:50%;height:12px;width:12px;border:2px solid var(--surface);z-index:1}
 .gap-marker{margin:auto}
 .meter-label{border:0;background:none;color:var(--ink);font-weight:700;display:block;text-align:start;width:100%;margin:8px 0;padding:0}
-.meter-label:after{content:"";display:block;margin-top:6px;border-radius:15px;height:9px;background:linear-gradient(to right,#008868 var(--pct),var(--line) var(--pct))}
+.meter-label:after{content:"";display:block;margin-top:8px;border-radius:8px;height:8px;background:linear-gradient(to right,var(--bar) var(--pct),var(--track) var(--pct))}
+.meter-label:hover,.meter-label[aria-expanded=true]{color:var(--action)}
 [dir=rtl] .meter-label:after{transform:scaleX(-1)}
-.figures{margin-top:12px}.figure-grid{display:table;width:100%;font-size:13px}.figure-line{display:table-row}.figure-line span{display:table-cell;padding:8px;border-bottom:1px solid var(--line)}
-.figure-line span:not(:first-child){white-space:nowrap}.figure-line:first-child{font-weight:800}
-@media(max-width:850px){.graph-grid{grid-template-columns:minmax(0,1fr)}}
+.figures{border-top:1px solid var(--line);margin-top:12px}
+.figure-grid{display:table;width:100%;font-size:.8125rem}
+.figure-line{display:table-row}
+.figure-line span{display:table-cell;padding:8px;border-bottom:1px solid var(--line)}
+.figure-line span:not(:first-child){white-space:nowrap;text-align:end}
+.figure-line:first-child{font-weight:750}
+@media screen and (max-width:850px){.graph-grid{grid-template-columns:minmax(0,1fr)}}
+@media screen and (max-width:460px){
+  #insights .secondary{padding:8px;font-size:.75rem}
+  #insights>.between>.actions{width:100%}
+  #insights>.between button{flex:1}
+}
 @media print{#insights{display:none!important}}

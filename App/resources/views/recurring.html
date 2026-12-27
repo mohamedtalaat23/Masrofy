@@ -7,7 +7,7 @@
 <template data-each="pending">
 <div class="tool-row">
 <p class="eyebrow">[[status]] · [[due]]</p>
-<div class="between flex-wrap"><b data-translate="customName">[[label]]</b><b>[[sign]][[amount]] EGP</b></div>
+<div class="between flex-wrap"><b data-translate="customName">[[label]]</b><b><bdi dir="ltr">[[sign]][[amount]]</bdi> EGP</b></div>
 <div class="actions mt-2"><a href="/entry?occurrence=[[id]]" class="primary">Review entry</a>
 <form method="post" action="/tools/skip"><input type="hidden" name="id" value="[[id]]"><button class="secondary">Skip</button></form></div></div>
 </template><template data-unless="pending"><p class="empty">Nothing due right now.</p></template>
@@ -23,13 +23,14 @@
 <form method="post" action="/tools/schedule" class="stack mt-3">
 <input type="hidden" name="key" value="[[scheduleKey]]">
 <label>Amount (EGP)<input id="amount" name="amount" type="number" min=".01" max="99999999.99" step=".01" required value="[[amount]]"></label>
-<label>Category<select id="category" name="category">
+<label>Category<select id="category" name="category" required>
+<template data-if="categoryError"><option value="" selected disabled>Choose a new category</option></template>
 <template data-each="categories"><option value="[[id]]" data-selected="selected" data-bind-custom="customName">[[kind]] · [[name]]</option></template>
 </select></label>
-<label>Repeat<select name="frequency" id="frequency">
+<div class="paired"><label>Repeat<select name="frequency" id="frequency">
 <template data-each="frequencies"><option value="[[value]]" data-selected="selected">[[label]]</option></template>
 </select></label>
-<label>First date<input id="starts" name="starts" type="date" min="[[today]]" value="[[starts]]" required></label>
+<label>First date<input id="starts" name="starts" type="date" min="[[today]]" value="[[starts]]" required></label></div>
 <label>Description (optional)<input id="note" name="note" maxlength="120" value="[[note]]"></label>
 <button class="primary">Add schedule</button>
 </form></section></div>

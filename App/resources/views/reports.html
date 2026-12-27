@@ -1,31 +1,32 @@
 <template id="page-actions">
 <button type="button" class="secondary" id="print-report"><i class="bi bi-printer" aria-hidden="true"></i>Print report</button>
 <a class="secondary" id="export-csv" href="/reports?month=[[month]]&amp;format=csv"><i class="bi bi-download" aria-hidden="true"></i>Export CSV</a>
+<a class="secondary chart-jump" href="#insights"><i class="bi bi-bar-chart" aria-hidden="true"></i>Charts</a>
 <form method="get" class="actions"><select name="month" aria-label="Month"><template data-each="months"><option data-selected="selected" value="[[value]]">[[label]]</option></template></select><button class="secondary">Show</button></form>
 </template>
 <div class="grid2">
 <section class="panel"><h2>Expenses by category</h2>
 <p class="muted mt-2">Share of [[expenses]] EGP spent</p>
 <template data-each="groups">
-<div class="goal"><div class="between"><b data-translate="customName">[[name]] <span class="muted">[[shareLabel]]%</span></b><span class="amount">[[subtotal]] EGP</span></div>
+<div class="goal" data-icon="[[icon]]"><div class="between"><b><bdi data-translate="customName">[[name]]</bdi> <span class="muted">[[shareLabel]]%</span></b><span class="amount">[[subtotal]] EGP</span></div>
 <div class="track"><div style="width:[[share]]%"></div></div></div>
 </template><template data-unless="groups"><p class="empty">No expenses recorded for this month.</p></template>
 </section>
 <section class="panel"><h2>Budget breakdown</h2>
 <template data-each="breakdown">
-<div class="[[cssClass]]">[[name]]<b>[[amount]] EGP</b></div></template>
+<div class="[[cssClass]]">[[name]]<b><bdi dir="ltr">[[amount]]</bdi> EGP</b></div></template>
 <template data-each="slots">
 <template data-if="hasAmount"><p class="muted reserve-name">Reserve for <bdi translate="no">[[name]]</bdi></p></template>
 </template>
 </section></div>
 <template data-include="comparison"></template>
 <template data-if="hasExpenses">
-<section class="panel mt-4"><h2>Expense details</h2>
+<section class="panel mt-3"><h2>Expense details</h2>
 <div class="table-responsive" tabindex="0" role="region" aria-label="Expense details"><table class="table align-middle"><thead><tr><th>Date</th><th>Category</th><th>Description</th><th class="text-end">EGP</th></tr></thead><tbody>
 <template data-each="expensesList"><tr><td>[[date]]</td><td data-translate="customName">[[category]]</td><td><bdi translate="no">[[note]]</bdi><template data-if="usesReserve"><small class="d-block muted">Reserve · <bdi translate="no">[[reserveName]]</bdi></small></template></td><td class="text-end">[[amount]]</td></tr></template>
 </tbody></table></div></section>
 </template>
-<section class="mt-4" id="insights" translate="no"></section>
+<section class="mt-3" id="insights" tabindex="-1" translate="no"></section>
 <script id="report-data" data-json="analytics" type="application/json"></script>
-<link rel="stylesheet" href="/assets/charts.css">
-<script defer src="/assets/charts.js"></script>
+<link rel="stylesheet" href="/assets/charts.css?v=14">
+<script defer src="/assets/charts.js?v=14"></script>

@@ -79,7 +79,14 @@ function history(email){
     async function entry(category,amount,note,reserve='0'){
       await go('/entry');
       await p.selectOption('#kind',{label:category});
-      assert.equal(await send('/entry',{...await data('#entry'),amount,note,reserve,ack:'1'}),'/transactions');
+      const destination=await send('/entry',{...await data('#entry'),amount,note,reserve});
+      if(amount==='99999999.99'){
+        assert.equal(destination,'/entry');
+        await go('/entry');
+        const review=await data('#entry');
+        assert(review.review && review.reviewed_shortfall);
+        assert.equal(await send('/entry',{...review,ack:'1'}),'/transactions');
+      } else assert.equal(destination,'/transactions');
     }
     async function metric(page,key,values){
       const row=page.locator('[data-metric="'+key+'"]');

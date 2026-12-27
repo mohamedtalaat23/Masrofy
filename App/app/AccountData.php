@@ -47,7 +47,7 @@ final class AccountData {
         DB::table('goal_contributions')->whereIn('monthly_plan_id',$plans)->delete();
         DB::table('transactions')->whereIn('monthly_plan_id',$plans)->delete();
         DB::table('savings_goals')->where('user_id',$id)->delete();
-        $user->plans()->delete(); // cascades category limits and guide snapshots
+        $user->plans()->delete(); // cascades category limits, guide snapshots and write receipts
         DB::table('schedules')->where('user_id',$id)->delete();
         DB::table('categories')->where('user_id',$id)->delete();
         DB::table('password_reset_tokens')->where('email',$user->email)->delete();

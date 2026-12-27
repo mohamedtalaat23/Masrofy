@@ -5,7 +5,7 @@
 <section class="panel">
 <h2>Notification history</h2>
 <template data-each="alerts">
-<div class="tool-row"><div class="eyebrow">[[day]] <template data-unless="seen"> · Unread </template></div>
+<div class="tool-row"><div class="eyebrow">[[day]] <template data-unless="seen"> <span class="demo">Unread</span> </template></div>
 <template data-include="notice"></template></div>
 </template><template data-unless="alerts"><p class="empty">You have no notifications yet.</p></template>
 <div class="actions mt-3"><template data-if="newer"><a class="secondary" href="[[newer]]">Newer</a></template>

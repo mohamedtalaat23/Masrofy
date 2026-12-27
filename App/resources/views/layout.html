@@ -11,11 +11,11 @@ try {
 </script>
 <link href="/assets/bootstrap.min.css" rel="stylesheet">
 <link href="/assets/icons.css" rel="stylesheet">
-<link href="/assets/site.css?v=11" rel="stylesheet">
+<link href="/assets/site.css?v=14" rel="stylesheet">
 <link href="/assets/mark.svg" rel="icon">
-<link rel="stylesheet" href="/assets/language.css">
-<script src="/assets/language.js?v=11"></script>
-<script src="/assets/site.js?v=11" defer></script>
+<link rel="stylesheet" href="/assets/language.css?v=14">
+<script src="/assets/language.js?v=14"></script>
+<script src="/assets/site.js?v=14" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -25,26 +25,27 @@ try {
 </template>
 <template data-unless="guest">
 <header><div class="wrap top">
-<a class="brand" href="/"><img src="/assets/mark.svg" alt="">Masrofy</a>
+<a class="brand" href="/" aria-label="Masrofy"><img src="/assets/mark.svg" alt=""><span>Masrofy</span></a>
 <nav aria-label="Main">
 <template data-each="navigation">
-  <a href="[[href]]" data-current="active"><i class="bi bi-[[icon]]"></i>[[label]]</a>
+  <a href="[[href]]" data-current="active"><i class="bi bi-[[icon]]" aria-hidden="true"></i>[[label]]</a>
 </template>
 </nav>
 <div class="account">
 <template data-include="theme"></template>
-<a class="bell theme-toggle-link" href="/alerts" title="Notifications" aria-label="Notifications"><i class="bi bi-bell" aria-hidden="true"></i><template data-if="unread"><span>[[unread]]</span></template></a>
+<a class="bell" data-current="onAlerts" href="/alerts" title="Notifications" aria-label="Notifications"><i class="bi bi-bell" aria-hidden="true"></i><template data-if="unread"><span>[[unread]]</span></template></a>
 <form action="/logout" method="post" class="account">
-<a class="avatar" href="/settings" aria-label="Account settings" title="Account settings" data-current="settings">[[initial]]</a>
+<a class="avatar" href="/settings" aria-label="Account settings" title="Account settings" data-current="settings"><span translate="no">[[initial]]</span><span class="profile-label">Account settings</span></a>
 <button class="plain" title="Sign out" aria-label="Sign out"><i class="bi bi-box-arrow-right"></i></button>
 </form>
 </div>
 </div></header>
 <main class="wrap" id="main" tabindex="-1">
-<div class="heading"><div><p class="eyebrow"><template data-if="demo"><span class="demo">Demo</span></template> [[fullDate]]</p>
-<h1>[[heading]]</h1></div>
+<div class="heading"><div class="title-group">
+<h1>[[heading]]</h1>
+<p class="eyebrow"><i class="bi bi-calendar3" aria-hidden="true"></i> [[fullDate]] <template data-if="demo"><span class="demo">Demo</span></template></p></div>
 <div class="actions" id="page-buttons"></div></div>
-<template data-if="ok"><div class="alert alert-success" role="status">[[ok]]</div></template>
+<template data-if="ok"><div class="alert alert-success" role="status"><i class="bi bi-check-circle" aria-hidden="true"></i> [[ok]]</div></template>
 <template data-unless="recover"><template data-include="errors"></template></template>
 <template data-include="member-page"></template>
 </main>

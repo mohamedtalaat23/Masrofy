@@ -92,7 +92,10 @@ assert.deepEqual(sql('SELECT id FROM users'),[]);
    if(process.env.MASROFY_SCREENSHOTS)console.log(path,(await p.innerText('body')).split('\n').filter(x=>/[a-zA-Z]{2}/.test(x)).join(' | '));
   }
   assert.match(await p.innerText('.rows'),/Food/);
-  assert.match(await (await p.request.get(base+'/reports?format=csv&month=2026-12-01')).text(),/التاريخ/);
+  const arabicCsv=await (await p.request.get(base+'/reports?format=csv&month=2026-12-01')).body();
+  assert.deepEqual([...arabicCsv.subarray(0,3)],[0xef,0xbb,0xbf]);
+  assert.match(arabicCsv.toString(),/^\uFEFFالتاريخ,التصنيف,الوصف,المبلغ بالجنيه,من الاحتياطي\r\n/);
+  for(const flag of ['أيوه','لأ']) assert(arabicCsv.toString().includes(','+flag+'\r\n'));
   await go('/plan');await p.fill('#opening','0');await click('#monthly-plan button.primary');
   await p.waitForSelector('.alert-danger');
   assert.doesNotMatch(await p.innerText('.alert-danger'),/[A-Za-z]{3}/);

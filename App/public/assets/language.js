@@ -18,6 +18,7 @@ Transactions|المعاملات
 Plan|الخطة
 Goals|الأهداف
 Reports|التقارير
+Charts|الرسوم
 Demo|تجربة
 Preview|معاينة
 Demo account|حساب تجريبي
@@ -192,6 +193,14 @@ Include unspent cash carried over. Exclude previous savings and any income recor
 Reserve for essentials (EGP)|احجز للأساسيات بالجنيه
 Reserve name|اسم الحجز
 Add another reserve|احجز مبلغ تاني
+Additional reserves|مبالغ محجوزة إضافية
+This category changed. Review the latest categories and try again.|الفئة دي اتغيّرت. راجع الفئات الحالية وجرّب تاني.
+Choose an active category for this schedule.|اختار فئة نشطة للمعاملة المتكررة دي.
+Choose a new category|اختار فئة جديدة
+Add a transaction for the current month|ضيف معاملة للشهر الحالي
+This verification link is invalid or expired.|لينك التأكيد ده مش صحيح أو صلاحيته انتهت.
+Request another verification link|اطلب لينك تأكيد تاني
+This month has no transactions.|مفيش معاملات في الشهر ده.
 Remove reserve|شيل الحجز
 Save monthly plan|احفظ خطة الشهر
 How the reserve works|الحجز بيشتغل إزاي؟
@@ -431,6 +440,7 @@ From date|من تاريخ
 To date|لحد تاريخ
 Minimum amount (EGP)|أقل مبلغ بالجنيه
 Maximum amount (EGP)|أكبر مبلغ بالجنيه
+Filters|فلاتر
 Reset filters|امسح الفلاتر`.split('\n').map(row=>row.split('|')));
   const dates=Object.create(null);
   'January February March April May June July August September October November December Sunday Monday Tuesday Wednesday Thursday Friday Saturday'.split(' ').forEach((w,i)=>{
@@ -440,6 +450,8 @@ Reset filters|امسح الفلاتر`.split('\n').map(row=>row.split('|')));
     if(!ar || !s) return s;
     s=s.replace(/\s+/g,' ').trim();
     if(dictionary.has(s)) return dictionary.get(s);
+    if(/^You can add up to (\d+) extra reserves\.$/.test(s)) return s.replace(/^You can add up to (\d+) extra reserves\.$/,'تقدر تضيف لحد $1 حجز إضافي.');
+    if(/^The slots field must not have more than (\d+) items\.$/.test(s)) return s.replace(/^The slots field must not have more than (\d+) items\.$/,'الحد الأقصى $1 حجز إضافي.');
     if(s.startsWith('Monthly limit for ')) return 'الحد الشهري لفئة '+translate(s.slice('Monthly limit for '.length));
     if(/^([\d,.]+) EGP over limit$/.test(s)) return s.replace(/^([\d,.]+) EGP over limit$/,'$1 جنيه فوق الحد');
     if(/^([\d,.]+) EGP over today's guide$/.test(s)) return s.replace(/^([\d,.]+) EGP over today's guide$/,'$1 جنيه فوق مقترح النهارده');
@@ -505,6 +517,7 @@ Reset filters|امسح الفلاتر`.split('\n').map(row=>row.split('|')));
   }
   document.addEventListener('DOMContentLoaded',()=>{
     document.querySelectorAll('.language').forEach(button=>{
+      button.lang=ar?'en':'ar';
       button.textContent=ar?'English':'مصري';
       button.onclick=()=>{
         const lang=ar?'en':'ar';
@@ -521,9 +534,11 @@ Reset filters|امسح الفلاتر`.split('\n').map(row=>row.split('|')));
         else localize(event.target);
       }
     }).observe(root,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['aria-label','placeholder','title','label']});
-    document.addEventListener('input',e=>e.target.setCustomValidity?.(''));
+    // Clear localized native errors before field-specific validation runs.
+    document.addEventListener('input',e=>e.target.setCustomValidity?.(''),true);
     document.addEventListener('invalid',e=>{
       const field=e.target, v=field.validity;
+      if (v.customError) return;
       field.setCustomValidity(v.valueMissing?'املا الخانة دي الأول.':v.typeMismatch?'راجع الصيغة اللي كتبتها.':
         v.tooShort?'اكتب على الأقل '+field.minLength+' حروف.':v.rangeUnderflow?'أقل قيمة مسموحة '+field.min:
         v.rangeOverflow?'أكبر قيمة مسموحة '+field.max:'اكتب قيمة صحيحة.');

@@ -23,13 +23,16 @@
 </template>
 <label id="opening-label">Starting cash (EGP)<input data-field="opening" data-hint="opening-hint" type="number" data-required="needsOpening" step=".01" name="opening" value="[[opening]]" min="0" max="99999999.99"></label>
 <p id="opening-hint" class="hint">Include unspent cash carried over. Exclude previous savings and any income recorded separately.</p>
-<label>Reserve for essentials (EGP)<input data-field="reserve" type="number" name="reserve" value="[[reserveInput]]" required min="0" step=".01" max="99999999.99"></label>
-<label>Reserve name<input data-field="label" name="label" placeholder="e.g. Campus transport" maxlength="40" value="[[label]]"></label>
+<div class="paired"><label>Reserve for essentials (EGP)<input data-field="reserve" type="number" name="reserve" value="[[reserveInput]]" required min="0" step=".01" max="99999999.99"></label>
+<label>Reserve name<input data-field="label" name="label" placeholder="e.g. Campus transport" maxlength="40" value="[[label]]"></label></div>
 <input type="hidden" name="slots_present" value="1">
-<div id="extra-slots">
+<div data-field="slots" data-hint="slot-limit" tabindex="-1" role="group" aria-label="Additional reserves">
+<p class="hint" id="slot-limit">You can add up to [[maxExtraReserves]] extra reserves.</p>
+<div id="extra-slots" data-max="[[maxExtraReserves]]">
 <template data-each="extras">
 <template data-include="reserve-slot"></template>
 </template>
+</div>
 </div>
 <template data-if="shortfall">
 <input type="hidden" name="review" value="[[review]]">
@@ -37,16 +40,16 @@
 </template>
 <button class="primary">Save monthly plan</button>
 </form>
-<button type="button" id="add-slot" class="secondary mt-3">Add another reserve</button>
+<button type="button" id="add-slot" aria-describedby="slot-limit" class="secondary"><i class="bi bi-plus-lg" aria-hidden="true"></i>Add another reserve</button>
 <template id="slot-template"><template data-each="blankSlot"><template data-include="reserve-slot"></template></template></template>
 </section>
-<section class="panel"><i class="disc bi bi-calendar3 mb-3"></i><h2>How the reserve works</h2>
+<section class="panel context"><h2><i class="bi bi-shield-check" aria-hidden="true"></i> How the reserve works</h2>
 <p class="muted mt-3">Choose one reserve for each expense. Only the amount above its remaining balance comes from available money. Set the first reserve to zero to leave it unused.</p>
 <template data-if="hasPlan">
 <template data-each="slots">
 <template data-if="hasAmount"><div class="line"><span><bdi translate="no">[[name]]</bdi> remaining</span><b>[[left]] EGP</b></div></template>
 </template>
 <div class="line"><span>Saved this month</span><b>[[saved]] EGP</b></div>
-<div class="line"><span>Available to spend</span><b>[[free]] EGP</b></div>
+<div class="line"><span>Available to spend</span><b><bdi dir="ltr">[[free]]</bdi> EGP</b></div>
 </template>
 </section></div>

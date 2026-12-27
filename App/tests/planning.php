@@ -60,7 +60,10 @@ $link=mailLink('verify-email',$email);
 visit($link.'&tampered=1',[],403);
 $registered=User::where('email',$email)->firstOrFail();
 $expired=URL::temporarySignedRoute('verification.verify',now()->subMinute(),['id'=>$registered->id,'hash'=>sha1($email)],absolute:false);
-visit($expired,[],403);
+$failure=visit($expired,[],403);
+check(str_contains($failure->getContent(),'href="/verify-email"') && str_contains($failure->getContent(),'invalid or expired'),
+    'Expired link must offer a way to request another verification email');
+check(!$registered->fresh()->hasVerifiedEmail(),'Expired link verified an account');
 visit($link,[],302);
 check(User::where('email',$email)->firstOrFail()->hasVerifiedEmail(),'Email was not verified');
 visit('/plan');
@@ -68,6 +71,13 @@ echo "PASS registration, actual verification message, signed URL, tampering and 
 
 $user=User::where('email',$email)->firstOrFail();
 $old=$user->plans()->create(['month_start'=>'2026-11-01','opening_piastres'=>50000,'reserve_piastres'=>0]);
+check(str_contains(visit('/reports')->getContent(),'November 2026'),'Missing latest report before current setup');
+visit('/reports?month=2026-10-01',[],404);
+visit('/reports?format=csv',[],404);
+$empty=visit('/transactions')->getContent();
+check(str_contains($empty,'This month has no transactions.') && !str_contains($empty,'>Add a transaction</a>'),
+    'Read-only history should not invite writing to the past');
+echo "PASS latest historical report, explicit month and empty history before setup\n";
 $plan=$user->plans()->create(['month_start'=>'2026-12-01','opening_piastres'=>100000,'reserve_piastres'=>30000,'reserve_label'=>'Transport']);
 $other=User::create(['name'=>'Other','email'=>'other@example.test','password'=>'unused']);
 $foreign=$other->plans()->create(['month_start'=>'2026-10-01','opening_piastres'=>90000,'reserve_piastres'=>0]);
@@ -115,6 +125,8 @@ $goal=$user->goals()->create(['name'=>'Removed goal','target_piastres'=>10000]);
 $gift=$goal->contributions()->create(['monthly_plan_id'=>$plan->id,'amount_piastres'=>1000,'contributed_on'=>'2026-12-22','submission_key'=>Str::uuid()]);
 $gift->delete();
 $goal->delete();
+$receipt=(string) Str::uuid();
+DB::table('write_receipts')->insert(['monthly_plan_id'=>$plan->id,'action'=>'goal','submission_key'=>$receipt]);
 DB::table('password_reset_tokens')->insert(['email'=>$newEmail,'token'=>'private-test-reset-token','created_at'=>now()]);
 
 $export=form('/settings','//form[@action="/settings/export"]');
@@ -124,6 +136,7 @@ $json=json_decode($response->getContent(),true,512,JSON_THROW_ON_ERROR);
 check(count($json['transactions'])===3 && count($json['category_limits'])===1 && count($json['recurring_schedules'])===2,'Export misses data');
 check($json['savings_goals'][0]['deleted_at']!==null && $json['goal_contributions'][0]['deleted_at']!==null && count($json['recurring_occurrences'])===1,'Export misses historical personal data');
 check(!isset($json['profile']['password']) && !array_key_exists('submission_key',$json['transactions'][0]) &&
+    !isset($json['write_receipts']) && !str_contains($response->getContent(),$receipt) &&
     !array_key_exists('edit_version',$json['transactions'][0]) && !str_contains($response->getContent(),'other@example.test') &&
     !str_contains($response->getContent(),'private-test-reset-token'),'Export exposed private or authentication data');
 check(str_contains($response->headers->get('Content-Disposition'),'attachment'),'Export is not a download');
@@ -135,7 +148,18 @@ check(User::whereKey($user->id)->exists(),'Deletion occurred without correct pas
 visit('/settings/delete',$delete+['current_password'=>$password,'confirm_delete'=>'1'],302);
 check(!User::whereKey($user->id)->exists() && !DB::table('monthly_plans')->where('user_id',$user->id)->exists() && !DB::table('category_limits')->where('monthly_plan_id',$plan->id)->exists(),'Account deletion was incomplete');
 check(User::whereKey($other->id)->exists() && $other->plans()->count()===1,'Deletion touched another account');
+check(!DB::table('write_receipts')->where('monthly_plan_id',$plan->id)->exists(),'Deletion left submission receipts');
 check(!DB::table('categories')->where('id',$custom)->exists() && !DB::table('savings_goals')->where('id',$goal->id)->exists() && !DB::table('goal_contributions')->where('id',$gift->id)->exists() && !DB::table('password_reset_tokens')->where('email',$newEmail)->exists(),'Deletion left private records');
 check(DB::table('categories')->where('id',$privateCategory)->exists(),'Deletion touched another private category');
+$tokens=DB::table('password_reset_tokens');
+$tokens->insert([
+    ['email'=>'expired@example.test','token'=>'expired','created_at'=>now()->subDays(2)],
+    ['email'=>'valid@example.test','token'=>'active','created_at'=>now()],
+]);
+Cache::forget('expired-reset-cleanup');
+visit('/login');
+check($tokens->pluck('token')->all()===['active'],'Visit cleanup must retain only current resets');
+$tokens->insert(['email'=>'expired@example.test','token'=>'expired','created_at'=>now()->subDays(2)]);
 check(Artisan::call('masrofy:daily')===0 && Cache::has('masrofy:last-maintenance'),'Maintenance status not recorded');
+check($tokens->pluck('token')->all()===['active'],'Maintenance must retain only current resets');
 echo "PASS re-verification, password-protected export, confirmed deletion, and maintenance status\n";
