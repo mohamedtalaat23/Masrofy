@@ -2,7 +2,8 @@
 
 import argparse
 import base64
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
+from http.client import HTTPConnection
 import os
 from pathlib import Path
 import shutil
@@ -26,14 +27,27 @@ def local_address():
         return sock.getsockname()
 
 
+def check_login(url):
+    # Never print the response body, session cookies, or Laravel's private mail log.
+    with closing(HTTPConnection(url.removeprefix("http://"), timeout=15)) as connection:
+        connection.request("GET", "/login")
+        response = connection.getresponse()
+        if response.status != 200:
+            raise RuntimeError(f"GET /login returned HTTP {response.status}. Check PHP and isolated storage.")
+        if b'action="/demo"' not in response.read():
+            raise RuntimeError("GET /login returned HTTP 200 without the demo form. Check DEMO_ENABLED.")
+
+
 @contextmanager
 def server(app, public, env, log):
     host, port = local_address()
     address = f"{host}:{port}"
     url = f"http://{address}"
     env = dict(env, APP_URL=url)
+    # Laravel reads LARAVEL_STORAGE_PATH from $_ENV or $_SERVER. PHP's built-in
+    # server can omit inherited variables from both when variables_order is GPCS.
     with log.open("wb") as output, subprocess.Popen(
-        ["php", "-S", address, "-t", str(public)], cwd=app, env=env,
+        ["php", "-d", "variables_order=EGPCS", "-S", address, "-t", str(public)], cwd=app, env=env,
         stdout=output, stderr=subprocess.STDOUT,
     ) as process:
         try:
@@ -85,6 +99,7 @@ def run(root, suites):
             subprocess.run(["php", "artisan", "migrate", "--database=sqlite", "--quiet"], cwd=app,
                            env=isolated, check=True, timeout=60)
             with server(app, app / "public", isolated, storage / "server.log") as (url, test_env):
+                check_login(url)
                 args = [tour] if suite == "batch5-docs" else [url, tour]
                 subprocess.run(["node", "--unhandled-rejections=strict", f"tests/{suite}.cjs", *args],
                                cwd=app, env=test_env, check=True, timeout=240)
