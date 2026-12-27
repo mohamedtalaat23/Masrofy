@@ -3,35 +3,35 @@
     <linearGradient id="fade"><stop stop-color="white" stop-opacity="0"/><stop offset=".26" stop-color="white"/></linearGradient>
     <mask id="edge"><rect width="420" height="244" fill="url(#fade)"/></mask>
     <pattern id="etch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
-      <path stroke="#105d56" stroke-width="1.3" d="M0 0v4"/>
+      <path stroke="#101e40" stroke-width="1.3" d="M0 0v4"/>
     </pattern>
     <pattern id="stone" width="4" height="4" patternUnits="userSpaceOnUse">
-      <path stroke="#257663" stroke-width=".8" d="M0 1h4"/>
+      <path stroke="#e8b583" stroke-width="1.4" d="M0 1h4"/>
     </pattern>
     <path id="wave" d="M-30 190C87 289 189 112 300 161S412 159 480 110"/>
     <path id="sand" d="M-50 150C90 118 166 277 292 201S407 140 467 161"/>
-    <g id="dune" stroke="#126858" stroke-width=".85">
+    <g id="dune" stroke="#6787b6" stroke-width=".85">
       <use href="#wave" y="0"/><use href="#wave" y="4"/><use href="#wave" y="8"/><use href="#wave" y="12"/><use href="#wave" y="16"/><use href="#wave" y="20"/><use href="#wave" y="24"/><use href="#wave" y="28"/><use href="#wave" y="32"/><use href="#wave" y="36"/><use href="#wave" y="40"/><use href="#wave" y="44"/><use href="#wave" y="48"/><use href="#wave" y="52"/><use href="#wave" y="56"/><use href="#wave" y="60"/><use href="#wave" y="64"/><use href="#wave" y="68"/><use href="#wave" y="72"/><use href="#wave" y="76"/><use href="#wave" y="80"/><use href="#wave" y="84"/><use href="#wave" y="88"/>
     </g>
-    <g id="pyramid" stroke="#155b52" stroke-linejoin="round">
-      <path d="M0 124 99 0l36 124Z" fill="#a5eacc"/>
+    <g id="pyramid" stroke="#192e54" stroke-linejoin="round">
+      <path d="M0 124 99 0l36 124Z" fill="#b37959"/>
       <path d="M0 124 99 0l36 124Z" fill="url(#stone)"/>
-      <path d="M99 0 218 124h-83Z" fill="#53ba98"/>
+      <path d="M99 0 218 124h-83Z" fill="#324d7a"/>
       <path d="M99 0 218 124h-83Z" fill="url(#etch)"/>
-      <path d="m99 0-14 17 19 2 10-4Z" fill="#fcf5bc"/>
+      <path d="m99 0-14 17 19 2 10-4Z" fill="#ffdea5"/>
     </g>
   </defs>
   <g mask="url(#edge)">
-  <circle cx="284" cy="104" r="57" fill="#fff4b3"/>
-  <g stroke="#368a72" stroke-width=".65" opacity=".58">
+  <circle cx="284" cy="104" r="57" fill="#ffcb84"/>
+  <g stroke="#9aaed6" stroke-width=".65" opacity=".42">
     <circle cx="284" cy="104" r="64"/><circle cx="284" cy="104" r="68"/><circle cx="284" cy="104" r="72"/><circle cx="284" cy="104" r="76"/><circle cx="284" cy="104" r="80"/><circle cx="284" cy="104" r="84"/><circle cx="284" cy="104" r="88"/><circle cx="284" cy="104" r="92"/><circle cx="284" cy="104" r="96"/><circle cx="284" cy="104" r="100"/><circle cx="284" cy="104" r="104"/><circle cx="284" cy="104" r="108"/><circle cx="284" cy="104" r="112"/><circle cx="284" cy="104" r="116"/><circle cx="284" cy="104" r="120"/><circle cx="284" cy="104" r="124"/><circle cx="284" cy="104" r="128"/><circle cx="284" cy="104" r="132"/><circle cx="284" cy="104" r="136"/>
   </g>
   <use href="#pyramid" transform="translate(275 96) scale(.74)"/>
   <use href="#pyramid" transform="translate(89 117) scale(.55)"/>
   <use href="#pyramid" transform="translate(133 54) scale(1.1)"/>
-  <path fill="#94e6c6" d="M-30 190C87 289 189 112 300 161S412 159 480 110v200H0Z"/>
+  <path fill="#223b62" d="M-30 190C87 289 189 112 300 161S412 159 480 110v200H0Z"/>
   <use href="#dune"/>
-  <g stroke="#064b47" stroke-width=".9" opacity=".7">
+  <g stroke="#192c49" stroke-width=".9" opacity=".7">
     <use href="#sand" y="0"/><use href="#sand" y="4"/><use href="#sand" y="8"/><use href="#sand" y="12"/><use href="#sand" y="16"/><use href="#sand" y="20"/><use href="#sand" y="24"/><use href="#sand" y="28"/><use href="#sand" y="32"/><use href="#sand" y="36"/><use href="#sand" y="40"/><use href="#sand" y="44"/><use href="#sand" y="48"/><use href="#sand" y="52"/><use href="#sand" y="56"/><use href="#sand" y="60"/><use href="#sand" y="64"/><use href="#sand" y="68"/><use href="#sand" y="72"/><use href="#sand" y="76"/><use href="#sand" y="80"/><use href="#sand" y="84"/><use href="#sand" y="88"/><use href="#sand" y="92"/><use href="#sand" y="96"/><use href="#sand" y="100"/><use href="#sand" y="104"/>
   </g>
   </g>

@@ -163,7 +163,7 @@ function history(email){
     await p.fill('#opening','200');
     await p.fill('#reserve','100');
     await p.fill('#label','Transport');
-    await p.click('form.stack button');
+    await p.click('#monthly-plan .primary');
     await p.waitForSelector('.hero');
     await go('/entry');
     await p.fill('#amount','130');
@@ -181,7 +181,7 @@ function history(email){
     const other=await context.newPage();
     await other.goto(base+'/plan');
     await other.fill('#reserve','120');
-    await other.click('form.stack button');
+    await other.click('#monthly-plan .primary');
     assert.equal(await other.innerText('.hero .big'),'70 EGP');
     assert.equal(await other.innerText('.heroBottom div:last-child b'),'0 EGP');
     await other.close();

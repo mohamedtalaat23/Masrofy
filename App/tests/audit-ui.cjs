@@ -38,6 +38,47 @@ async function charts(page) {
     await toggle.press('Space');
     assert(await detail.isHidden());
   }
+  const daily=page.locator('.daily-graph');
+  const monthly=page.locator('.span-wide');
+  const points=monthly.locator('.plot-point');
+  await daily.locator('summary').click();
+  await monthly.locator('summary').click();
+  await toggle.press('Enter');
+  await page.locator('.slice-label').first().click();
+  assert(await page.locator('.series-selector [aria-pressed=true]').evaluate(el=>el===document.activeElement));
+  assert(await monthly.locator('.figure-grid').isVisible());
+  await page.click('[data-period="3"]');
+  assert.equal(await points.count(),3);
+  assert.equal(await monthly.locator('.figures[open] [role=row]').count(),4);
+  assert(await daily.locator('.figure-grid').isVisible());
+  assert.equal(await toggle.getAttribute('aria-expanded'),'true');
+  assert.match(await daily.locator('.plot-point').first().getAttribute('aria-label'),/1 Dec 2026 ≈/);
+
+  const tip=monthly.locator('.plot-tip');
+  await points.last().focus();
+  await points.nth(1).hover();
+  assert.equal(await tip.textContent(),await points.nth(1).getAttribute('aria-label'));
+  await page.mouse.move(1,1);
+  assert.equal(await tip.textContent(),await points.last().getAttribute('aria-label'));
+  await page.keyboard.press('Home');
+  assert.match(await tip.textContent(),/No plan/);
+  await page.keyboard.press('ArrowRight');
+  assert.match(await tip.textContent(),/Expenses 0 EGP/);
+  await page.keyboard.press('End');
+  assert.equal(await monthly.locator('.plot-point[tabindex="0"]').count(),1);
+  assert(await points.last().evaluate(el=>el===document.activeElement));
+  const viewport=page.viewportSize();
+  await page.setViewportSize({width:320,height:568});
+  await daily.locator('.scroll-hint').waitFor({state:'visible'});
+  assert(await daily.locator('.plot-wrap').evaluate(el=>el.scrollWidth>el.clientWidth));
+  const largerText=await page.addStyleTag({content:'html {font-size:200%}'});
+  await page.waitForFunction(()=>[...document.querySelectorAll('.plot-point small')].every(label=>{
+    const box=label.getBoundingClientRect();
+    return box.width<=label.parentElement.getBoundingClientRect().width+1 &&
+      box.bottom<=label.closest('.plot-wrap').getBoundingClientRect().bottom+1;
+  }));
+  await largerText.evaluate(style=>style.remove());
+  await page.setViewportSize(viewport);
   await page.click('.theme-toggle');
 }
 
@@ -61,7 +102,7 @@ async function charts(page) {
     assert.equal(await p.locator('.rows .item:visible').count(),0);
     await p.fill('#note-search','Campus lunch');
     assert.equal(await p.locator('.rows .item:visible').count(),1);
-    console.log('PASS chart contrast, true zero bars, keyboard disclosure and tour search');
+    console.log('PASS chart contrast, zero bars, disclosure state, date navigation and tour search');
 
     await go('/categories');
     await p.fill('#name','Café');
@@ -140,6 +181,63 @@ async function charts(page) {
       assert(await amount.evaluate(el=>el.validity.valid));
       assert.match(await p.locator('.contribution-preview').first().innerText(),/1,199\.99/);
     }
+    await go('/');
+    await p.click('[data-open=preview]');
+    await p.fill('#preview-amount','1500');
+    await p.fill('#preview-note','Discarded purchase');
+    await p.click('#calculator .primary');
+    await p.waitForSelector('#calculator [name=ack]');
+    await p.keyboard.press('Escape');
+    await p.waitForSelector('#calculator [name=ack]',{state:'detached'});
+    const prompts=[];
+    const dismiss=async dialog=>{prompts.push(dialog.message());await dialog.dismiss()};
+    p.on('dialog',dismiss);
+    await p.click('.language');
+    p.off('dialog',dismiss);
+    assert.deepEqual(prompts,[],'closing a recovered purchase discarded its draft');
+    await p.waitForSelector('html[lang=en]');
+    await p.click('.language');
+    await p.waitForSelector('html[lang=ar]');
+    console.log('PASS closing a rejected purchase clears its draft before switching language');
+
+    await go('/entry');
+    await p.fill('#amount','0.10');
+    await p.click('#entry .primary');
+    await p.waitForURL(base+'/transactions');
+    const row=p.locator('.rows .item').first();
+    const label=await row.locator('.flex-grow-1 b').innerText();
+    assert.match(label,/[\u0600-\u06ff]/);
+    assert.equal(await row.locator('a').getAttribute('aria-label'),'عدّل '+label);
+    assert.deepEqual(await p.evaluate(()=>[
+      window.masrofyText('Edit May moved to the archive.'),
+      window.masrofyText('Hello, June restored to your goals.')
+    ]),['Edit May اتنقل للأرشيف.','Hello, June رجع لأهدافك.']);
+    await go('/reports');
+    assert.match(await p.innerText('.daily-graph .plot-tip'),/0\.10 جنيه/);
+    assert.match(await p.innerText('.ring b'),/1,000\.10 جنيه/);
+    await p.setViewportSize({width:390,height:844});
+    await p.waitForSelector('#expense-scroll');
+    assert.equal(await p.getAttribute('.table-responsive','aria-describedby'),'expense-scroll');
+    await go('/transactions');
+    await p.addStyleTag({content:'html {font-size:200%}'});
+    for (const width of [390,320,1024]) {
+      await p.setViewportSize({width,height:844});
+      await p.evaluate(()=>document.fonts.ready);
+      assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'enlarged Arabic ledger '+width);
+      await p.locator('nav a').first().focus();
+      for (let i=0;i<5;i++) {
+        if (i) await p.keyboard.press('Tab');
+        assert(await p.locator('nav a').nth(i).evaluate(a=>{
+          const r=a.getBoundingClientRect();
+          return a===document.activeElement && r.left>=-1 && r.right<=innerWidth+1 && a.scrollWidth<=a.clientWidth+1;
+        }),'focused destination '+i+' at '+width);
+      }
+      assert(await p.locator('#note-search').evaluate(input=>{
+        const icon=input.parentElement.querySelector('i').getBoundingClientRect();
+        return parseFloat(getComputedStyle(input).paddingInlineStart)>icon.width+12;
+      }),'search text clears the icon');
+    }
+    console.log('PASS scroll hint, enlarged Arabic ledger and full dock focus visibility');
     assert.deepEqual(errors,[]);
     console.log('PASS English and Arabic calculator and savings validation');
   } finally {await browser.close()}

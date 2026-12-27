@@ -1,6 +1,7 @@
 /Pitch/
 /Reports/
 /README.md
+/.github/__pycache__/
 /App/.env*
 !/App/.env.example
 /App/vendor/

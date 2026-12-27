@@ -3,6 +3,7 @@ namespace App\Http\Controllers;
 
 use App\Models\{User,Category};
 use App\{AccountData,StudentDay};
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\{Auth,Hash,DB,Mail,Password,URL};
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -23,7 +24,8 @@ class Account {
     }
     public function login(Request $r){
         $data=$r->validate(['email'=>'required|email','password'=>'required|string']);
-        if(!Auth::attempt($data)) return back()->withErrors(['email'=>'Email or password is incorrect.'])->onlyInput('email');
+        if(!Auth::attempt($data)) return redirect('/login')->withErrors(['email'=>'Email or password is incorrect.'])
+            ->onlyInput('email')->with('formTarget','/login');
         $r->session()->forget('demoDay');
         $r->session()->regenerate();
         $intended=$r->session()->pull('url.intended');
@@ -36,11 +38,21 @@ class Account {
         }
         return redirect('/');
     }
+    private function saveProfile(User $user): void {
+        try {
+            $user->save();
+        } catch(UniqueConstraintViolationException $error){
+            // Another registration or profile edit may claim the email after validation.
+            if(!$user->isDirty('email')) throw $error;
+            throw ValidationException::withMessages(['email'=>__('validation.unique',['attribute'=>'email'])]);
+        }
+    }
     public function register(Request $r){
         $d=$r->validate(['name'=>'required|string|max:60','email'=>'required|email|max:255|unique:users']+$this->passwordRules());
         $d['password']=Hash::make($d['password']);
         $user=new User($d);
-        $user->forceFill(['verification_required'=>true])->save();
+        $user->forceFill(['verification_required'=>true]);
+        $this->saveProfile($user);
         Auth::login($user);
         $r->session()->forget('demoDay');
         $r->session()->regenerate();
@@ -115,7 +127,8 @@ class Account {
                     Password::broker()->deleteToken($user);
                     $user->forceFill(['email_verified_at'=>null,'verification_required'=>true]);
                 }
-                $user->update(collect($data)->only('name','email')->all());
+                $user->fill(collect($data)->only('name','email')->all());
+                $this->saveProfile($user);
                 return $changed;
             });
         } catch(ValidationException $error){

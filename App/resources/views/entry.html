@@ -1,6 +1,6 @@
 <div class="grid2">
 <section class="panel">
-<form method="post" class="stack" id="entry">
+<form method="post" class="stack" id="entry" autocomplete="off">
 <input type="hidden" name="month" value="[[month]]">
 <input type="hidden" name="key" value="[[entryKey]]">
 <input type="hidden" name="version" value="[[version]]">
@@ -14,7 +14,8 @@
 <input type="hidden" name="entry_version" value="[[entryVersion]]">
 </template>
 <label>Amount (EGP)<input data-field="amount" required name="amount" type="number" min=".01" max="99999999.99" step=".01" placeholder="0.00" value="[[amount]]"></label>
-<div class="paired"><label>Category<select name="category" data-field="category">
+<div class="paired"><label>Category<select name="category" data-field="category" required>
+<template data-if="categoryError"><option value="" selected disabled>Choose a category</option></template>
 <template data-each="groups">
 <optgroup label="[[label]]"><template data-each="categories">
 <option data-bind-custom="customName" data-kind="[[groupKind]]" value="[[id]]" data-selected="selected">[[label]] · [[name]]</option>
@@ -27,9 +28,9 @@
 <div id="reserve">
 <label class="check"><input id="use-reserve" aria-describedby="reserve-hint" name="reserve" type="checkbox" value="1" data-checked="useReserve"><span>Use <template data-if="single"><bdi translate="no">[[reserveName]]</bdi> </template> reserve</span></label>
 <template data-if="multiple">
-<label>Choose a reserve<select name="reserve_key" id="reserve-key">
+<label>Choose a reserve<select name="reserve_key" id="reserve-key" aria-describedby="reserve-hint">
 <template data-each="options">
-<option data-left="[[headroom]]" value="[[key]]" data-selected="selected">[[name]] · [[headroom]] EGP</option>
+<option data-left="[[headroom]]" data-hint="[[hint]]" value="[[key]]" data-selected="selected">[[name]] · [[headroom]] EGP</option>
 </template>
 </select></label>
 </template><template data-unless="multiple">
@@ -37,11 +38,7 @@
 </template>
 <p class="hint mt-1" id="reserve-hint">
 <template data-if="used"> Excluding this expense, </template>
-<template data-if="hasHeadroom">
-EGP [[headroom]] remains. Any amount above this will reduce your available spending money.
-</template><template data-unless="hasHeadroom">
-EGP 0 left. The reserve is used up. Checking this box still tags the expense, but the full amount reduces your available spending money.
-</template>
+<span id="reserve-status" aria-live="polite">[[reserveHint]]</span>
 </p></div>
 </template>
 <template data-if="shortfall">
@@ -50,10 +47,12 @@ EGP 0 left. The reserve is used up. Checking this box still tags the expense, bu
 <input type="hidden" name="review" value="[[review]]">
 <input data-field="shortfall" name="ack" value="1" type="checkbox">I understand the total shortfall and want to save this entry.</label>
 </template>
-<div class="actions"><button class="primary">[[submit]]</button><a href="/transactions" class="secondary">Cancel</a></div>
+<div class="actions"><button class="primary">[[submit]]</button>
+<template data-if="occurrence"><a href="/recurring" class="secondary">Cancel</a></template>
+<template data-unless="occurrence"><a href="/transactions" class="secondary">Cancel</a></template></div>
 </form>
 <template data-if="editing">
-<form method="post" action="/delete" class="remove">
+<form method="post" action="/delete" class="remove" autocomplete="off">
 <input type="hidden" name="month" value="[[month]]"><input type="hidden" name="id" value="[[id]]">
 <input type="hidden" name="version" value="[[version]]">
 <input type="hidden" name="entry_version" value="[[entryVersion]]">

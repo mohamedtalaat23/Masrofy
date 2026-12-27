@@ -1,4 +1,5 @@
-<template id="page-actions"><a class="secondary" href="/transactions">Transactions</a></template>
+<template id="page-actions"><a class="secondary" href="/transactions">Transactions</a>
+<a class="primary schedule-jump" href="#schedule">New schedule</a></template>
 <div class="grid2">
 <div class="stack">
 <section class="panel">
@@ -14,23 +15,23 @@
 </section>
 <section class="panel"><h2>Active schedules</h2>
 <template data-each="schedules">
-<div class="tool-row"><div class="between flex-wrap"><b data-translate="customName">[[label]]</b><b>[[amount]] EGP</b></div>
+<div class="tool-row"><div class="between flex-wrap"><b data-translate="customName">[[label]]</b><b><bdi dir="ltr">[[sign]][[amount]]</bdi> EGP</b></div>
 <p class="muted">[[frequency]] · Next on [[nextDue]]</p>
 <form method="post" action="/tools/stop"><input type="hidden" name="id" value="[[id]]"><button class="plain text-danger">Stop schedule</button></form></div>
 </template><template data-unless="schedules"><p class="empty">No active schedules.</p></template>
 </section></div>
-<section class="panel"><h2>New schedule</h2>
-<form method="post" action="/tools/schedule" class="stack mt-3">
+<section class="panel" tabindex="-1" id="schedule"><h2>New schedule</h2>
+<form method="post" action="/tools/schedule" class="stack mt-3" autocomplete="off">
 <input type="hidden" name="key" value="[[scheduleKey]]">
-<label>Amount (EGP)<input id="amount" name="amount" type="number" min=".01" max="99999999.99" step=".01" required value="[[amount]]"></label>
-<label>Category<select id="category" name="category" required>
+<label>Amount (EGP)<input data-field="amount" name="amount" type="number" min=".01" max="99999999.99" step=".01" required value="[[amount]]"></label>
+<label>Category<select id="category" data-field="category" name="category" required>
 <template data-if="categoryError"><option value="" selected disabled>Choose a new category</option></template>
 <template data-each="categories"><option value="[[id]]" data-selected="selected" data-bind-custom="customName">[[kind]] · [[name]]</option></template>
 </select></label>
-<div class="paired"><label>Repeat<select name="frequency" id="frequency">
+<div class="paired"><label>Repeat<select name="frequency" data-field="frequency">
 <template data-each="frequencies"><option value="[[value]]" data-selected="selected">[[label]]</option></template>
 </select></label>
-<label>First date<input id="starts" name="starts" type="date" min="[[today]]" value="[[starts]]" required></label></div>
-<label>Description (optional)<input id="note" name="note" maxlength="120" value="[[note]]"></label>
+<label>First date<input data-field="starts" name="starts" type="date" min="[[today]]" value="[[starts]]" required></label></div>
+<label>Description (optional)<input data-field="note" name="note" maxlength="120" value="[[note]]"></label>
 <button class="primary">Add schedule</button>
 </form></section></div>

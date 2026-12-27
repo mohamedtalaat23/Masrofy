@@ -8,6 +8,10 @@ class BudgetCalculator {
         [$pounds,$fraction]=array_pad(explode('.',$input),2,'');
         return 100*(int)$pounds+(int)str_pad($fraction,2,'0');
     }
+    // Numeric inputs and exports need two decimals and no thousands separators.
+    public static function decimal(int $piastres): string {
+        return sprintf('%s%d.%02d',$piastres<0?'-':'',abs(intdiv($piastres,100)),abs($piastres%100));
+    }
     public static function egp(int $value): string {
         return ($value<0?'-':'').number_format(intdiv(abs($value),100)).
             ($value%100 ? '.'.str_pad(abs($value)%100,2,'0',STR_PAD_LEFT) : '');

@@ -7,7 +7,7 @@
 <time datetime="[[isoDate]]">[[date]]</time>
 <div class="amount">
 <b class="[[color]]"><bdi dir="ltr">[[sign]][[amount]]</bdi> EGP</b>
-<template data-if="canEdit"><a class="plain" aria-label="Edit [[label]]" href="/entry?id=[[id]]"><i aria-hidden="true" class="bi bi-pencil"></i></a></template>
+<template data-if="canEdit"><a class="plain" aria-label="Edit [[label]]" data-bind-custom="customLabel" href="/entry?id=[[id]]"><i aria-hidden="true" class="bi bi-pencil"></i></a></template>
 </div>
 </div>
 </template><template data-unless="rows">

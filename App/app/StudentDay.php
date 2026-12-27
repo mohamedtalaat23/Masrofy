@@ -117,6 +117,35 @@ class StudentDay {
         }
         return $active;
     }
+
+    // Only dates through today become pending. Future dates are reminders, sorted after those entries.
+    private static function advanceSchedules(User $user,Date $today,int $leadDays): array {
+        $day=$today->toDateString();
+        $horizon=$today->addDays($leadDays)->toDateString();
+        $upcoming=[];
+        foreach(DB::table('schedules')->where('user_id',$user->id)->where('next_due','<=',$horizon)->get() as $schedule){
+            $due=Date::parse($schedule->next_due);
+            $batch=[];
+            while($due->toDateString()<=$day){
+                $batch[]=['schedule_id'=>$schedule->id,'due'=>$due->toDateString()];
+                if(count($batch)===300){
+                    DB::table('occurrences')->insertOrIgnore($batch);
+                    $batch=[];
+                }
+                $due=self::nextDate($schedule,$due);
+            }
+            if($batch) DB::table('occurrences')->insertOrIgnore($batch);
+            if($due->toDateString()!==$schedule->next_due)
+                DB::table('schedules')->where('id',$schedule->id)->update(['next_due'=>$due->toDateString()]);
+            while($due->toDateString()<=$horizon){
+                $upcoming[]=[$due->toDateString(),$schedule->id,$schedule->amount];
+                $due=self::nextDate($schedule,$due);
+            }
+        }
+        sort($upcoming);
+        return $upcoming;
+    }
+
     public static function sync(User $user,?Request $budgetPage=null): array {
         return DB::transaction(function() use($user,$budgetPage){
             $user=User::lockForUpdate()->find($user->id);
@@ -130,63 +159,53 @@ class StudentDay {
                 $event=['user_id'=>$user->id,'kind'=>$kind,'event_key'=>$kind.'-'.$key,'subject'=>$subject,'day'=>$day];
                 $active[]=$event;
             };
-            $horizon=$today->addDays($prefs['due']['value'])->toDateString();
-            $upcoming=[];
-            foreach(DB::table('schedules')->where('user_id',$user->id)->where('next_due','<=',$horizon)->get() as $s){
-                $due=Date::parse($s->next_due);
-                $batch=[];
-                while($due->toDateString()<=$day){
-                    $batch[]=['schedule_id'=>$s->id,'due'=>$due->toDateString()];
-                    if(count($batch)===300){
-                        DB::table('occurrences')->insertOrIgnore($batch);
-                        $batch=[];
-                    }
-                    $due=self::nextDate($s,$due);
+            // Muting reminders must not pause the schedule itself.
+            $upcoming=self::advanceSchedules($user,$today,$prefs['due']['enabled'] ? $prefs['due']['value'] : 0);
+            if($prefs['due']['enabled']){
+                $pending=self::pending($user)->addSelect('o.schedule_id')->orderBy('o.due')->orderBy('o.id')->get();
+                foreach($pending as $occurrence){
+                    $warn('due',$occurrence->schedule_id.'-'.$occurrence->due,
+                        $occurrence->due.' · '.BudgetCalculator::egp($occurrence->amount));
                 }
-                if($batch) DB::table('occurrences')->insertOrIgnore($batch);
-                if($due->toDateString()!==$s->next_due)
-                    DB::table('schedules')->where('id',$s->id)->update(['next_due'=>$due->toDateString()]);
-                while($prefs['due']['enabled'] && $due->toDateString()<=$horizon){
-                    $upcoming[]=[$due->toDateString(),$s->id,$s->amount];
-                    $due=self::nextDate($s,$due);
+                foreach($upcoming as [$due,$id,$amount]){
+                    $warn('due',$id.'-'.$due,$due.' · '.BudgetCalculator::egp($amount));
                 }
             }
-            foreach(self::pending($user)->addSelect('o.schedule_id')->orderBy('o.due')->orderBy('o.id')->get() as $o)
-                $warn('due',$o->schedule_id.'-'.$o->due,$o->due.' · '.BudgetCalculator::egp($o->amount));
-            sort($upcoming);
-            foreach($upcoming as [$due,$id,$amount])
-                $warn('due',$id.'-'.$due,$due.' · '.BudgetCalculator::egp($amount));
-            foreach($user->goals()->whereNull('archived_at')->where('deadline','<=',$today->addDays($prefs['goal']['value'])->toDateString())->with('contributions')->get() as $goal){
-                if(!$goal->isComplete()) $warn('goal',$goal->id.'-'.$goal->deadline,$goal->name.' · '.$goal->deadline);
+            if($prefs['goal']['enabled']){
+                $deadline=$today->addDays($prefs['goal']['value'])->toDateString();
+                $goals=$user->goals()->whereNull('archived_at')->where('deadline','<=',$deadline)->with('contributions')->get();
+                foreach($goals as $goal){
+                    if(!$goal->isComplete()) $warn('goal',$goal->id.'-'.$goal->deadline,$goal->name.' · '.$goal->deadline);
+                }
             }
             $plan=$user->plans()->where('month_start',$today->format('Y-m-01'))->first();
             if(!$plan) return self::recordAlerts($user,$active);
             $days=$today->daysInMonth-$today->day+1;
             if($budgetPage){
                 $plan->load(['entries'=>fn($q)=>$q->with('category')->orderByDesc('entry_date')->orderByDesc('id'),'contributions']);
-                $s=BudgetCalculator::summary($plan,$days);
+                $summary=BudgetCalculator::summary($plan,$days);
             } else {
-                $s=BudgetCalculator::groupedSummary($plan,$days);
+                $summary=BudgetCalculator::groupedSummary($plan,$days);
             }
             $guides=DB::table('guides')->where('monthly_plan_id',$plan->id)->where('day',$day);
             // Never relabel a reconstructed historical figure as an observed guide.
             $original=$guides->value('amount');
             if($original===null){
-                $original=$s['daily'];
+                $original=$summary['daily'];
                 DB::table('guides')->insert(['monthly_plan_id'=>$plan->id,'day'=>$day,'amount'=>$original]);
             }
-            $budget=$plan->opening_piastres+$s['income']-array_sum(array_column($s['slots'],'amount'));
-            if(($budget>0 || $s['free']<0) && 100*$s['free']<=max(0,$budget)*$prefs['balance']['value'])
-                $warn('balance',$plan->id,BudgetCalculator::egp($s['free']));
-            foreach($s['slots'] as $key=>$slot){
+            $budget=$plan->opening_piastres+$summary['income']-array_sum(array_column($summary['slots'],'amount'));
+            if(($budget>0 || $summary['free']<0) && 100*$summary['free']<=max(0,$budget)*$prefs['balance']['value'])
+                $warn('balance',$plan->id,BudgetCalculator::egp($summary['free']));
+            foreach($summary['slots'] as $key=>$slot){
                 if($slot['amount'] && 100*$slot['left']<=$slot['amount']*$prefs['reserve']['value'])
                     $warn('reserve',$plan->id.'-'.$key,$slot['name']);
             }
-            $spent=$s['spending'][$day]??0;
+            $spent=$summary['spending'][$day]??0;
             if($spent*100>$original*$prefs['daily']['value']) $warn('daily',$day,BudgetCalculator::egp($spent).' / '.BudgetCalculator::egp($original));
             if($budgetPage){
-                $s['originalGuide']=$original;
-                $budgetPage->attributes->set('budget.snapshot',['plan'=>$plan,'summary'=>$s]);
+                $summary['originalGuide']=$original;
+                $budgetPage->attributes->set('budget.snapshot',['plan'=>$plan,'summary'=>$summary]);
             }
             return self::recordAlerts($user,$active);
         });

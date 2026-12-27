@@ -5,17 +5,28 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>[[title]] · Masrofy</title>
 <script>
-try {
-    if (localStorage.getItem('masrofy.theme') === 'dark') document.documentElement.dataset.bsTheme='dark';
-} catch {}
+// Resolve direction and theme before the first layout, including slow connections.
+(() => {
+  const root = document.documentElement;
+  let arabic = false;
+  try {
+    if (localStorage.getItem('masrofy.theme') === 'dark') root.dataset.bsTheme = 'dark';
+    arabic = localStorage.getItem('masrofy.language') === 'ar';
+  } catch {}
+  const saved = document.cookie.match(/(?:^|;\s*)masrofy_lang=(ar|en)\b/);
+  if (saved) arabic = saved[1] === 'ar';
+  root.lang = arabic ? 'ar' : 'en';
+  root.dir = arabic ? 'rtl' : 'ltr';
+})();
 </script>
+<link rel="preload" href="/assets/jakarta.woff2" as="font" type="font/woff2" crossorigin>
 <link href="/assets/bootstrap.min.css" rel="stylesheet">
 <link href="/assets/icons.css" rel="stylesheet">
-<link href="/assets/site.css?v=14" rel="stylesheet">
+<link href="/assets/site.css?v=16" rel="stylesheet">
 <link href="/assets/mark.svg" rel="icon">
-<link rel="stylesheet" href="/assets/language.css?v=14">
-<script src="/assets/language.js?v=14"></script>
-<script src="/assets/site.js?v=14" defer></script>
+<link rel="stylesheet" href="/assets/language.css?v=15">
+<script src="/assets/language.js?v=16" defer></script>
+<script src="/assets/site.js?v=16" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -33,17 +44,18 @@ try {
 </nav>
 <div class="account">
 <template data-include="theme"></template>
-<a class="bell" data-current="onAlerts" href="/alerts" title="Notifications" aria-label="Notifications"><i class="bi bi-bell" aria-hidden="true"></i><template data-if="unread"><span>[[unread]]</span></template></a>
+<a class="bell" data-current="onAlerts" href="/alerts" title="Notifications" aria-label="Notifications" aria-describedby="unread-count"><i class="bi bi-bell" aria-hidden="true"></i><template data-if="unread"><span>[[unread]]</span></template></a>
+<span id="unread-count" hidden><template data-if="unread"><span>Unread notifications</span> [[unread]]</template></span>
 <form action="/logout" method="post" class="account">
 <a class="avatar" href="/settings" aria-label="Account settings" title="Account settings" data-current="settings"><span translate="no">[[initial]]</span><span class="profile-label">Account settings</span></a>
-<button class="plain" title="Sign out" aria-label="Sign out"><i class="bi bi-box-arrow-right"></i></button>
+<button class="plain" title="Sign out" aria-label="Sign out"><i class="bi bi-box-arrow-right" aria-hidden="true"></i></button>
 </form>
 </div>
 </div></header>
 <main class="wrap" id="main" tabindex="-1">
 <div class="heading"><div class="title-group">
 <h1>[[heading]]</h1>
-<p class="eyebrow"><i class="bi bi-calendar3" aria-hidden="true"></i> [[fullDate]] <template data-if="demo"><span class="demo">Demo</span></template></p></div>
+<p class="eyebrow">[[fullDate]] <template data-if="demo"><span class="demo">Demo</span></template></p></div>
 <div class="actions" id="page-buttons"></div></div>
 <template data-if="ok"><div class="alert alert-success" role="status"><i class="bi bi-check-circle" aria-hidden="true"></i> [[ok]]</div></template>
 <template data-unless="recover"><template data-include="errors"></template></template>

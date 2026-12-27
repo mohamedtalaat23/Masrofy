@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head>
+<html lang="en" class="plan-page"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Monthly plan · Masrofy</title>
 <script>
@@ -10,23 +10,22 @@ try {
 </script>
 <link href="assets/bootstrap.min.css" rel="stylesheet">
 <link href="assets/icons.css" rel="stylesheet">
-<link href="assets/site.css?v=7" rel="stylesheet">
-<style>.brand,nav a,.guide a,.between a{min-width:44px;min-height:44px;align-content:center}</style>
+<link href="assets/site.css?v=9" rel="stylesheet">
 <link href="assets/mark.svg" rel="icon">
-<link rel="stylesheet" href="assets/language.css">
-<script src="assets/language.js"></script>
-<script src="assets/site.js?v=7" defer></script>
+<link rel="stylesheet" href="assets/language.css?v=8">
+<script src="assets/language.js?v=9"></script>
+<script src="assets/site.js?v=9" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header><div class="wrap top">
 <a class="brand" href="index.html"><img src="assets/mark.svg" alt="">Masrofy</a>
 <nav aria-label="Main">
-<a href="index.html"><i class="bi bi-grid"></i>Overview</a>
-<a href="transactions.html"><i class="bi bi-arrow-left-right"></i>Transactions</a>
-<a href="plan.html" aria-current="page"><i class="bi bi-calendar3"></i>Plan</a>
-<a href="goals.html"><i class="bi bi-bullseye"></i>Goals</a>
-<a href="reports.html"><i class="bi bi-bar-chart"></i>Reports</a>
+<a href="index.html"><i class="bi bi-grid" aria-hidden="true"></i>Overview</a>
+<a href="transactions.html"><i class="bi bi-arrow-left-right" aria-hidden="true"></i>Transactions</a>
+<a href="plan.html" aria-current="page"><i class="bi bi-calendar3" aria-hidden="true"></i>Plan</a>
+<a href="goals.html"><i class="bi bi-bullseye" aria-hidden="true"></i>Goals</a>
+<a href="reports.html"><i class="bi bi-bar-chart" aria-hidden="true"></i>Reports</a>
 </nav>
 <div class="account">
 <button type="button" class="theme-toggle" aria-label="Dark mode" aria-pressed="false" title="Switch to dark mode">
@@ -36,8 +35,8 @@ try {
 </div>
 </div></header>
 <main class="wrap" id="main" tabindex="-1">
-<div class="heading"><div><p class="eyebrow"><span class="demo">Preview</span> Tuesday, 22 December 2026</p>
-<h1>Monthly plan</h1></div>
+<div class="heading"><div><h1>Monthly plan</h1>
+<p class="eyebrow">Tuesday, 22 December 2026 <span class="demo">Preview</span></p></div>
 </div>
 <div class="grid2">
 <section class="panel"><h2>December 2026</h2>
@@ -48,7 +47,7 @@ try {
 <label>Reserve name<input name="label" placeholder="e.g. Campus transport" maxlength="40" value="Campus transport" readonly></label>
 <p class="muted">Saving or updating your monthly plan requires the full Laravel app.</p>
 </div></section>
-<section class="panel"><i class="disc bi bi-calendar3 mb-3"></i><h2>How the reserve works</h2>
+<section class="panel context"><i class="disc bi bi-calendar3 mb-3" aria-hidden="true"></i><h2>How the reserve works</h2>
 <p class="muted mt-3">Choosing Transport alone does not spend the reserve. In the full app, check <strong>Use Campus transport reserve</strong> on an expense. Your balance and reserve fall together, so you never deduct the same amount twice.</p>
 <p class="muted mt-2">Any amount above the remaining reserve reduces your available spending money. Once the reserve is used up, the full expense counts against that money, even if you check the box.</p>
 <div class="line"><span>Campus transport remaining</span><b>300 EGP</b></div>

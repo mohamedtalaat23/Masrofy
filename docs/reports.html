@@ -10,23 +10,22 @@ try {
 </script>
 <link href="assets/bootstrap.min.css" rel="stylesheet">
 <link href="assets/icons.css" rel="stylesheet">
-<link href="assets/site.css?v=7" rel="stylesheet">
-<style>.brand,nav a,.guide a,.between a{min-width:44px;min-height:44px;align-content:center}</style>
+<link href="assets/site.css?v=9" rel="stylesheet">
 <link href="assets/mark.svg" rel="icon">
-<link rel="stylesheet" href="assets/language.css">
-<script src="assets/language.js"></script>
-<script src="assets/site.js?v=7" defer></script>
+<link rel="stylesheet" href="assets/language.css?v=8">
+<script src="assets/language.js?v=9"></script>
+<script src="assets/site.js?v=9" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header><div class="wrap top">
 <a class="brand" href="index.html"><img src="assets/mark.svg" alt="">Masrofy</a>
 <nav aria-label="Main">
-<a href="index.html"><i class="bi bi-grid"></i>Overview</a>
-<a href="transactions.html"><i class="bi bi-arrow-left-right"></i>Transactions</a>
-<a href="plan.html"><i class="bi bi-calendar3"></i>Plan</a>
-<a href="goals.html"><i class="bi bi-bullseye"></i>Goals</a>
-<a href="reports.html" aria-current="page"><i class="bi bi-bar-chart"></i>Reports</a>
+<a href="index.html"><i class="bi bi-grid" aria-hidden="true"></i>Overview</a>
+<a href="transactions.html"><i class="bi bi-arrow-left-right" aria-hidden="true"></i>Transactions</a>
+<a href="plan.html"><i class="bi bi-calendar3" aria-hidden="true"></i>Plan</a>
+<a href="goals.html"><i class="bi bi-bullseye" aria-hidden="true"></i>Goals</a>
+<a href="reports.html" aria-current="page"><i class="bi bi-bar-chart" aria-hidden="true"></i>Reports</a>
 </nav>
 <div class="account">
 <button type="button" class="theme-toggle" aria-label="Dark mode" aria-pressed="false" title="Switch to dark mode">
@@ -36,8 +35,8 @@ try {
 </div>
 </div></header>
 <main class="wrap" id="main" tabindex="-1">
-<div class="heading"><div><p class="eyebrow"><span class="demo">Preview</span> Tuesday, 22 December 2026</p>
-<h1>December 2026 — Monthly report (EGP)</h1>
+<div class="heading"><div><h1>December 2026 — Monthly report (EGP)</h1>
+<p class="eyebrow">Tuesday, 22 December 2026 <span class="demo">Preview</span></p>
 <p class="print-only">Fictional preview data — static Masrofy tour (not a live financial report).</p></div>
 <div class="actions">
 <button type="button" class="secondary" id="print-report"><i class="bi bi-printer" aria-hidden="true"></i>Print report</button>
@@ -46,22 +45,22 @@ try {
 <div class="grid2">
 <section class="panel"><h2>Expenses by category</h2>
 <p class="muted mt-2">Share of 1,000 EGP spent</p>
-<div class="goal"><div class="between"><b>Food <span class="muted">34.5%</span></b><span class="amount">345 EGP</span></div>
+<div class="goal" data-icon="cup-hot"><div class="between"><b>Food <bdi dir="ltr" class="muted">34.5%</bdi></b><span class="amount">345 EGP</span></div>
 <div class="track"><div style="width:34.5%"></div></div></div>
-<div class="goal"><div class="between"><b>Books <span class="muted">31%</span></b><span class="amount">310 EGP</span></div>
+<div class="goal" data-icon="book"><div class="between"><b>Books <bdi dir="ltr" class="muted">31%</bdi></b><span class="amount">310 EGP</span></div>
 <div class="track"><div style="width:31%"></div></div></div>
-<div class="goal"><div class="between"><b>Shopping <span class="muted">18.5%</span></b><span class="amount">185 EGP</span></div>
+<div class="goal" data-icon="bag"><div class="between"><b>Shopping <bdi dir="ltr" class="muted">18.5%</bdi></b><span class="amount">185 EGP</span></div>
 <div class="track"><div style="width:18.5%"></div></div></div>
-<div class="goal"><div class="between"><b>Entertainment <span class="muted">16%</span></b><span class="amount">160 EGP</span></div>
+<div class="goal" data-icon="film"><div class="between"><b>Entertainment <bdi dir="ltr" class="muted">16%</bdi></b><span class="amount">160 EGP</span></div>
 <div class="track"><div style="width:16%"></div></div></div>
 </section>
-<section class="panel"><h2>Budget breakdown</h2>
+<section class="panel context"><h2>Budget breakdown</h2>
 <div class="line">Opening cash<b>2,000 EGP</b></div>
 <div class="line">Income<b>500 EGP</b></div>
-<div class="line">Expenses<b>-1,000 EGP</b></div>
+<div class="line">Expenses<b><bdi dir="ltr">-1,000</bdi> EGP</b></div>
 <div class="line">Savings<b>0 EGP</b></div>
 <div class="line total">Monthly balance<b>1,500 EGP</b></div>
-<div class="line">Reserve remaining<b>-300 EGP</b></div>
+<div class="line">Reserve remaining<b><bdi dir="ltr">-300</bdi> EGP</b></div>
 <div class="line total">Available to spend<b>1,200 EGP</b></div>
 <p class="muted reserve-name">Reserve for Campus transport</p>
 </section></div>
@@ -81,7 +80,7 @@ try {
 <div role="cell"><span class="mobile-label" aria-hidden="true">Selected month</span><span>500 EGP</span></div>
 <div role="cell"><span class="mobile-label" aria-hidden="true">Previous month</span><span>0 EGP</span></div>
 <div role="cell"><span class="mobile-label" aria-hidden="true">Change</span>
-<span class="trend favorable">+500 EGP <small>Up</small></span>
+<span class="trend favorable"><bdi dir="ltr">+500</bdi> EGP <small>Up</small></span>
 </div>
 <div role="cell"><span class="mobile-label" aria-hidden="true">% change</span>
 <span aria-hidden="true">—</span><span class="visually-hidden">Percentage change not applicable</span>
@@ -92,7 +91,7 @@ try {
 <div role="cell"><span class="mobile-label" aria-hidden="true">Selected month</span><span>1,000 EGP</span></div>
 <div role="cell"><span class="mobile-label" aria-hidden="true">Previous month</span><span>0 EGP</span></div>
 <div role="cell"><span class="mobile-label" aria-hidden="true">Change</span>
-<span class="trend">+1,000 EGP <small>Up</small></span>
+<span class="trend"><bdi dir="ltr">+1,000</bdi> EGP <small>Up</small></span>
 </div>
 <div role="cell"><span class="mobile-label" aria-hidden="true">% change</span>
 <span aria-hidden="true">—</span><span class="visually-hidden">Percentage change not applicable</span>
@@ -103,10 +102,10 @@ try {
 <div role="cell"><span class="mobile-label" aria-hidden="true">Selected month</span><span>0 EGP</span></div>
 <div role="cell"><span class="mobile-label" aria-hidden="true">Previous month</span><span>3,400 EGP</span></div>
 <div role="cell"><span class="mobile-label" aria-hidden="true">Change</span>
-<span class="trend">-3,400 EGP <small>Down</small></span>
+<span class="trend"><bdi dir="ltr">-3,400</bdi> EGP <small>Down</small></span>
 </div>
 <div role="cell"><span class="mobile-label" aria-hidden="true">% change</span>
-<span>-100%</span>
+<span><bdi dir="ltr">-100%</bdi></span>
 </div>
 </div>
 <div role="row" class="comparison-row" data-metric="free">
@@ -114,25 +113,28 @@ try {
 <div role="cell"><span class="mobile-label" aria-hidden="true">Selected month</span><span>1,200 EGP</span></div>
 <div role="cell"><span class="mobile-label" aria-hidden="true">Previous month</span><span>100 EGP</span></div>
 <div role="cell"><span class="mobile-label" aria-hidden="true">Change</span>
-<span class="trend favorable">+1,100 EGP <small>Up</small></span>
+<span class="trend favorable"><bdi dir="ltr">+1,100</bdi> EGP <small>Up</small></span>
 </div>
 <div role="cell"><span class="mobile-label" aria-hidden="true">% change</span>
-<span>+1100%</span>
+<span><bdi dir="ltr">+1100%</bdi></span>
 </div>
 </div>
 </div>
 </section>
-<section class="panel mt-4"><h2>Expense details</h2>
-<div class="table-responsive" tabindex="0" role="region" aria-label="Expense details"><table class="table align-middle"><thead><tr><th>Date</th><th>Category</th><th>Description</th><th class="text-end">EGP</th></tr></thead><tbody>
+<section class="panel mt-4"><h2 id="expenses-title">Expense details</h2>
+<div class="table-responsive" tabindex="0" role="region" aria-labelledby="expenses-title" aria-describedby="expense-scroll"><table class="table align-middle" aria-labelledby="expenses-title"><thead><tr><th scope="col">Date</th><th scope="col">Category</th><th scope="col">Description</th><th scope="col" class="text-end">EGP</th></tr></thead><tbody>
 <tr><td>2026-12-21</td><td>Food</td><td>Campus lunch</td><td class="text-end">85</td></tr>
 <tr><td>2026-12-19</td><td>Entertainment</td><td>Movie night</td><td class="text-end">160</td></tr>
 <tr><td>2026-12-17</td><td>Shopping</td><td>Study supplies</td><td class="text-end">185</td></tr>
 <tr><td>2026-12-12</td><td>Food</td><td>Groceries</td><td class="text-end">260</td></tr>
 <tr><td>2026-12-06</td><td>Books</td><td>Course books</td><td class="text-end">310</td></tr>
-</tbody></table></div></section>
+</tbody></table></div>
+<p class="muted" translate="no" id="expense-scroll"><i class="bi bi-arrow-left-right" aria-hidden="true"></i>
+<span lang="en">Scroll sideways to see all columns.</span><span lang="ar">حرّك الجدول يمين وشمال عشان تشوف كل الأعمدة.</span></p>
+</section>
 <section class="mt-4" id="insights" data-tour translate="no"></section>
 <script id="report-data" type="application/json">{"history": {"2026-01": null, "2026-02": null, "2026-03": null, "2026-04": null, "2026-05": null, "2026-06": null, "2026-07": null, "2026-08": null, "2026-09": null, "2026-10": null, "2026-11": [0, 0, 340000, {}], "2026-12": [50000, 100000, 0, {"1": 34500, "2": 31000, "3": 18500, "4": 16000}]}, "labels": {"1": ["Food", false], "2": ["Books", false], "3": ["Shopping", false], "4": ["Entertainment", false]}, "daily": [["2026-12-01", 0, 5483, true], ["2026-12-02", 0, 7333, true], ["2026-12-03", 0, 7586, true], ["2026-12-04", 0, 7857, true], ["2026-12-05", 0, 8148, true], ["2026-12-06", 31000, 8461, true], ["2026-12-07", 0, 7560, true], ["2026-12-08", 0, 7875, true], ["2026-12-09", 0, 8217, true], ["2026-12-10", 0, 8590, true], ["2026-12-11", 0, 9000, true], ["2026-12-12", 26000, 9450, true], ["2026-12-13", 0, 8578, true], ["2026-12-14", 0, 9055, true], ["2026-12-15", 0, 9588, true], ["2026-12-16", 0, 10187, true], ["2026-12-17", 18500, 10866, true], ["2026-12-18", 0, 10321, true], ["2026-12-19", 16000, 11115, true], ["2026-12-20", 0, 10708, true], ["2026-12-21", 8500, 11681, true], ["2026-12-22", 0, 12000, false]], "bars": [["Reserve", "Campus transport", 0, 30000], ["Goal", "New laptop", 100000, 500000], ["Goal", "Summer trip", 240000, 400000]], "current": "2026-12"}</script>
-<link rel="stylesheet" href="assets/charts.css"><script defer src="assets/charts.js"></script>
+<link rel="stylesheet" href="assets/charts.css?v=8"><script defer src="assets/charts.js?v=9"></script>
 <footer class="panel mt-4 d-print-none">
 <p><strong>Read-only preview</strong> · Explore Nour Hassan’s fictional budget. You can switch themes, try the calculator, search transaction notes, filter by category and print the report.</p>
 <p class="muted mt-2">Use the full Laravel app to sign in, save, edit or delete data, record purchases, archive or restore goals, export CSV or switch report months.</p>

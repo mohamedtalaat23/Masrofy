@@ -119,7 +119,7 @@ final class HtmlEngine implements Engine
         $field = $el->getAttribute('data-field');
         $scope = $el->getAttribute('data-scope') ?: null;
         $hint = $el->getAttribute('data-hint');
-        $id = self::fieldId($scope, $field);
+        $id = $el->getAttribute('id') ?: self::fieldId($scope, $field);
         $el->setAttribute('id', $id);
         if ($scope === session('failedForm') && isset($data['errors'][$field])) {
             $el->setAttribute('aria-invalid', 'true');

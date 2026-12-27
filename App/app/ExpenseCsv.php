@@ -3,7 +3,7 @@ namespace App;
 
 class ExpenseCsv {
     public static function amount(int $piastres): string {
-        return sprintf('%s%d.%02d',$piastres<0?'-':'',abs(intdiv($piastres,100)),abs($piastres%100));
+        return BudgetCalculator::decimal($piastres);
     }
 
     public static function text(string $value): string {

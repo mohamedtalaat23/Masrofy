@@ -6,7 +6,7 @@
 <div class="line"><span>[[date]]</span><b>[[refund]] EGP</b></div>
 <p class="muted">Only this contribution will be removed. The goal will stay active.</p>
 </template><template data-unless="gift">
-<form class="stack mt-4" method="post" action="/edit-goal">
+<form class="stack mt-4" method="post" action="/edit-goal" autocomplete="off">
 <input type="hidden" name="month" value="[[month]]">
 <input type="hidden" name="goal" value="[[goalId]]">
 <input type="hidden" name="goal_version" value="[[goalVersion]]">
@@ -25,7 +25,7 @@
 <p class="muted mt-2">Earlier savings will stay set aside. Archive a completed goal instead to keep its history available.</p>
 </template>
 <div class="line"><span>Available after deletion</span><b>[[afterDelete]] EGP</b></div>
-<form class="stack" method="post" action="[[deleteAction]]">
+<form class="stack" method="post" action="[[deleteAction]]" autocomplete="off">
 <input type="hidden" name="month" value="[[month]]">
 <input type="hidden" name="version" value="[[version]]">
 <input type="hidden" name="goal" value="[[goalId]]">
