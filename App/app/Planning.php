@@ -33,6 +33,15 @@ final class Planning {
             'over'=>max(0,$spent-$guide),'estimated'=>$recorded===null];
     }
 
+    public static function goalPace(Date $today,string $deadline,int $remaining): array {
+        // Cairo can skip midnight. Compare local dates at noon and include the deadline.
+        $due=Date::parse($deadline,$today->timezone)->midDay();
+        $days=(int)$today->midDay()->diffInDays($due,false)+1;
+        return ['days'=>$days,
+            'perDay'=>$days>0?(int)ceil($remaining/$days):null,
+            'perWeek'=>$days>0?(int)ceil($remaining*min(7,$days)/$days):null];
+    }
+
     // All pending entries are reviewable in the current month, including overdue entries.
     // Future occurrences are projected from each active schedule, without writing records.
     public static function forecast(User $user,Date $today,array $summary): array {

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head>
+<html lang="en" class="transactions-page"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Transactions · Masrofy</title>
 <script>
@@ -10,23 +10,22 @@ try {
 </script>
 <link href="assets/bootstrap.min.css" rel="stylesheet">
 <link href="assets/icons.css" rel="stylesheet">
-<link href="assets/site.css?v=7" rel="stylesheet">
-<style>.brand,nav a,.guide a,.between a{min-width:44px;min-height:44px;align-content:center}</style>
+<link href="assets/site.css?v=9" rel="stylesheet">
 <link href="assets/mark.svg" rel="icon">
-<link rel="stylesheet" href="assets/language.css">
-<script src="assets/language.js"></script>
-<script src="assets/site.js?v=7" defer></script>
+<link rel="stylesheet" href="assets/language.css?v=8">
+<script src="assets/language.js?v=9"></script>
+<script src="assets/site.js?v=9" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header><div class="wrap top">
 <a class="brand" href="index.html"><img src="assets/mark.svg" alt="">Masrofy</a>
 <nav aria-label="Main">
-<a href="index.html"><i class="bi bi-grid"></i>Overview</a>
-<a href="transactions.html" aria-current="page"><i class="bi bi-arrow-left-right"></i>Transactions</a>
-<a href="plan.html"><i class="bi bi-calendar3"></i>Plan</a>
-<a href="goals.html"><i class="bi bi-bullseye"></i>Goals</a>
-<a href="reports.html"><i class="bi bi-bar-chart"></i>Reports</a>
+<a href="index.html"><i class="bi bi-grid" aria-hidden="true"></i>Overview</a>
+<a href="transactions.html" aria-current="page"><i class="bi bi-arrow-left-right" aria-hidden="true"></i>Transactions</a>
+<a href="plan.html"><i class="bi bi-calendar3" aria-hidden="true"></i>Plan</a>
+<a href="goals.html"><i class="bi bi-bullseye" aria-hidden="true"></i>Goals</a>
+<a href="reports.html"><i class="bi bi-bar-chart" aria-hidden="true"></i>Reports</a>
 </nav>
 <div class="account">
 <button type="button" class="theme-toggle" aria-label="Dark mode" aria-pressed="false" title="Switch to dark mode">
@@ -36,8 +35,8 @@ try {
 </div>
 </div></header>
 <main class="wrap" id="main" tabindex="-1">
-<div class="heading"><div><p class="eyebrow"><span class="demo">Preview</span> Tuesday, 22 December 2026</p>
-<h1>Transactions</h1></div>
+<div class="heading"><div><h1>Transactions</h1>
+<p class="eyebrow">Tuesday, 22 December 2026 <span class="demo">Preview</span></p></div>
 </div>
 <section class="panel" id="transactions">
 <div class="transaction-tools">
@@ -54,40 +53,40 @@ try {
 <p class="muted" id="match-count" role="status" aria-live="polite"></p>
 <div class="rows">
 <div class="item" data-category="1" data-note="Campus lunch">
-<i class="disc bi bi-cup-hot"></i>
+<i class="disc bi bi-cup-hot" aria-hidden="true"></i>
 <div class="flex-grow-1"><b>Campus lunch</b>
 <small>Food · 21 Dec</small></div>
-<div class="amount"><b>−85 EGP</b></div>
+<div class="amount"><b><bdi dir="ltr">−85</bdi> EGP</b></div>
 </div>
 <div class="item" data-category="4" data-note="Movie night">
-<i class="disc bi bi-film"></i>
+<i class="disc bi bi-film" aria-hidden="true"></i>
 <div class="flex-grow-1"><b>Movie night</b>
 <small>Entertainment · 19 Dec</small></div>
-<div class="amount"><b>−160 EGP</b></div>
+<div class="amount"><b><bdi dir="ltr">−160</bdi> EGP</b></div>
 </div>
 <div class="item" data-category="5" data-note="Study supplies">
-<i class="disc bi bi-bag"></i>
+<i class="disc bi bi-bag" aria-hidden="true"></i>
 <div class="flex-grow-1"><b>Study supplies</b>
 <small>Shopping · 17 Dec</small></div>
-<div class="amount"><b>−185 EGP</b></div>
+<div class="amount"><b><bdi dir="ltr">−185</bdi> EGP</b></div>
 </div>
 <div class="item" data-category="1" data-note="Groceries">
-<i class="disc bi bi-cup-hot"></i>
+<i class="disc bi bi-cup-hot" aria-hidden="true"></i>
 <div class="flex-grow-1"><b>Groceries</b>
 <small>Food · 12 Dec</small></div>
-<div class="amount"><b>−260 EGP</b></div>
+<div class="amount"><b><bdi dir="ltr">−260</bdi> EGP</b></div>
 </div>
 <div class="item" data-category="3" data-note="Course books">
-<i class="disc bi bi-book"></i>
+<i class="disc bi bi-book" aria-hidden="true"></i>
 <div class="flex-grow-1"><b>Course books</b>
 <small>Books · 6 Dec</small></div>
-<div class="amount"><b>−310 EGP</b></div>
+<div class="amount"><b><bdi dir="ltr">−310</bdi> EGP</b></div>
 </div>
 <div class="item" data-category="7" data-note="Monthly allowance">
-<i class="disc bi bi-wallet2"></i>
+<i class="disc bi bi-wallet2" aria-hidden="true"></i>
 <div class="flex-grow-1"><b>Monthly allowance</b>
 <small>Allowance · 1 Dec</small></div>
-<div class="amount"><b class="positive">+500 EGP</b></div>
+<div class="amount"><b class="positive"><bdi dir="ltr">+500</bdi> EGP</b></div>
 </div>
 </div>
 <div id="none" hidden class="empty">
@@ -95,7 +94,7 @@ try {
 <button type="button" class="secondary mt-2" id="clear-filter">Clear filter</button>
 </div>
 </section>
-<section class="panel mt-4">
+<section class="panel context mt-4">
 <h2>How to spot a reserve expense</h2>
 <p class="muted mt-2">In the full Laravel app, check <strong>Use Campus transport reserve</strong> when entering an expense. Choosing Transport alone won’t use the reserve.</p>
 <p class="mt-2">Example label <span class="demo">Transport · 21 Dec · Reserve</span></p>

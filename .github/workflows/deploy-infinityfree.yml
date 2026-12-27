@@ -6,6 +6,7 @@ on:
     paths:
       - 'App/**'
       - '.github/deploy_infinityfree.py'
+      - '.github/test_deploy.py'
       - '.github/workflows/deploy-infinityfree.yml'
   push:
     branches: [main]
@@ -46,6 +47,9 @@ jobs:
           extensions: pdo_mysql, pdo_sqlite, mbstring, fileinfo, dom, xml
           tools: composer:v2
           coverage: none
+
+      - name: Test deployment recovery offline
+        run: python3 -B .github/test_deploy.py
 
       - name: Install locked dependencies and test
         working-directory: App

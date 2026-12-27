@@ -5,10 +5,21 @@ const host=process.argv[2]||'http://127.0.0.1:8787';
 assert(/^http:\/\/127\.0\.0\.1:\d+$/.test(host));
 (async()=>{
 const b=await chromium.launch({channel:'chrome',headless:true});
-let p;
+const errors=[];
+let p, deniedEntry;
 try{
 async function page(){
- const tab=await b.newPage();tab.setDefaultTimeout(4000);
+ const tab=await b.newPage();tab.setDefaultTimeout(9000);
+ tab.on('pageerror',error=>errors.push(error.message));
+ tab.on('console',message=>{
+  if(message.type()!=='error') return;
+  // Chrome reports T1's deliberate 404 as a resource error.
+  if(message.location().url===deniedEntry && message.text().startsWith('Failed to load resource: the server responded with a status of 404')) return;
+  errors.push(message.location().url.split('?')[0]+' '+message.text());
+ });
+ tab.on('response',response=>{
+  if(response.url().startsWith(host+'/assets/') && response.status()>=400) errors.push(response.status()+' '+response.url());
+ });
  await tab.goto(host+'/login');return tab;
 }
 async function demo(){
@@ -33,7 +44,10 @@ await go('/transactions');const url=await p.locator('a[href*="?id"]').first().ge
 await go(url);const foreign=await data('form.stack');
 await go('/goals');const fg=await data('form[action="/save"] >> nth=0');
 await demo();
+deniedEntry=host+url;
 assert.equal((await go(url)).status(),404);
+await check('This record is unavailable.');
+assert.equal(await p.locator('main a.primary').getAttribute('href'),'/');
 await go('/entry');let tx=await data('form.stack');
 await send('/entry',{...tx,id:foreign.id,amount:'85'},404);
 await send('/delete',{...tx,id:foreign.id},404);ok('T1 private records');
@@ -74,9 +88,9 @@ p=await page();await go('/register');
 const email=randomUUID()+'@example.invalid',password=randomUUID();
 await p.fill('[name=name]','Test Person');await p.fill('[name=email]',email);
 await p.fill('[name=password]',password);await p.fill('[name=password_confirmation]',password);
-await p.locator('form.stack button').click();await verifyRegistration(p,host,email);await p.fill('[name=opening]','1500');await p.locator('form.stack button').click();
+await p.locator('form.stack button').click();await verifyRegistration(p,host,email);await p.fill('[name=opening]','1500');await p.locator('#monthly-plan .primary').click();
 await check('1,500 EGP');await p.locator('form.account button').click();
 await p.fill('[name=email]',email);await p.fill('[name=password]',password);await p.locator('form.stack button').click();await check('Test');ok('Registration, setup, sign out and sign in');
-} catch(e){console.error(e.message,p.url(),(await p.locator('body').innerText()).slice(0,650));process.exitCode=1}
-finally{await b.close()}
-})();
+assert.deepEqual(errors,[]);
+} finally{await b.close()}
+})().catch(error=>{console.error(error);process.exitCode=1});

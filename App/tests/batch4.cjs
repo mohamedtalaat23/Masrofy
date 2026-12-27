@@ -46,17 +46,21 @@ function history(email){
     if(!$user) throw new Exception('Not the database for this run');
     $db->beginTransaction();
     $plan=$db->prepare('INSERT INTO monthly_plans(user_id,month_start,opening_piastres,reserve_piastres) VALUES(?,?,?,?)');
+    $entry=$db->prepare('INSERT INTO transactions(monthly_plan_id,category_id,amount_piastres,entry_date,note,submission_key) VALUES(?,?,?,?,?,?)');
+    $categories=$db->query("SELECT name,id FROM categories WHERE user_id IS NULL")->fetchAll(PDO::FETCH_KEY_PAIR);
     foreach(['2024-10'=>10000,'2024-12'=>0,'2025-01'=>-1000,'2025-02'=>-3000,'2025-03'=>4000] as $month=>$free){
         $plan->execute([$user,$month.'-01',max(0,$free),max(0,-$free)]);
         if($month==='2024-10'){
             $id=$db->lastInsertId();
-            $category=$db->query("SELECT id FROM categories WHERE name='Food'")->fetchColumn();
-            $entry=$db->prepare('INSERT INTO transactions(monthly_plan_id,category_id,amount_piastres,entry_date,note,submission_key) VALUES(?,?,?,?,?,?)');
-            $entry->execute([$id,$category,5,'2024-10-02',"  +cmd, \"quoted\"\nnext line",$argv[3]]);
+            $entry->execute([$id,$categories['Food'],5,'2024-10-02',"  +cmd, \"quoted\"\nnext line",$argv[3]]);
         }
     }
+    $plan->execute([$user,'2025-04-01',10000,0]);
+    $id=$db->lastInsertId();
+    $entry->execute([$id,$categories['Food'],1235,'2025-04-02',null,$argv[4]]);
+    $entry->execute([$id,$categories['Books'],8765,'2025-04-02',null,$argv[5]]);
     $db->commit();
-  `,db,email,randomUUID()]);
+  `,db,email,randomUUID(),randomUUID(),randomUUID()]);
 }
 
 (async()=>{
@@ -134,6 +138,8 @@ function history(email){
     await metric(p,'expenses',['1,000 EGP','0 EGP','+1,000 EGP Up','—']);
     await metric(p,'saved',['0 EGP','3,400 EGP','-3,400 EGP Down','-100%']);
     await metric(p,'free',['1,200 EGP','100 EGP','+1,100 EGP Up','+1100%']);
+    assert.match(await p.innerText('.goal[data-icon=book]'),/31%/);
+    assert.match(await p.innerText('.slice-label[data-icon=book]'),/31\.0%/);
     const totals=await p.innerText('.grid2');
 
     async function layout(){
@@ -233,6 +239,8 @@ function history(email){
     assert.deepEqual(await csv(p,'2026-11'),[]);
     await go('/reports');
     await layout();
+    assert.match(await p.innerText('.slice-label[data-icon=cup-hot]'),/>99\.9%/);
+    assert.match(await p.innerText('.slice-label[data-icon=book]'),/<0\.1%/);
     console.log('PASS protected formulas, UTF-8, quoted multiline notes, reserve indicators and large amounts');
 
     const other=await browser.newPage({viewport:{width:1280,height:820}});
@@ -269,6 +277,15 @@ function history(email){
     await metric(other,'free',['-30 EGP','-10 EGP','-20 EGP Down','—']);
     await historical('2025-03');
     await metric(other,'free',['40 EGP','-30 EGP','+70 EGP Up','—']);
+    await historical('2025-04');
+    const food=other.locator('.slice-label[data-icon=cup-hot]');
+    assert.equal(await food.getAttribute('data-share'),'12.35');
+    assert.match(await other.innerText('.goal[data-icon=cup-hot]'),/12\.4%/);
+    assert.match(await food.innerText(),/12\.4%/);
+    await p.click('.language');
+    await p.waitForSelector('html[dir=rtl] .meter-label');
+    assert.deepEqual(await p.locator('.meter-label bdi[dir=ltr]').allTextContents(),['41%','24%']);
+    console.log('PASS consistent share rounding, exact ring geometry and isolated RTL progress figures');
     assert.deepEqual(errors,[]);
     console.log('PASS cross-account isolation, skipped months, January boundary and zero/negative baselines');
   } finally {await browser.close()}

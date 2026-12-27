@@ -1,5 +1,5 @@
 <template id="page-actions">
-<form action="/tools/read" method="post"><button class="secondary">Mark all as read</button></form>
+<template data-if="unread"><form action="/tools/read" method="post"><button class="secondary">Mark all as read</button></form></template>
 </template>
 <div class="grid2">
 <section class="panel">
@@ -18,7 +18,7 @@
 <template data-each="levels">
 <div class="tool-row">
 <label class="check"><input type="checkbox" name="enabled[[[key]]]" value="1" data-checked="enabled"><span id="alert-[[key]]">[[label]]</span></label>
-<label class="actions"><input id="levels.[[key]]" aria-labelledby="alert-[[key]] unit-[[key]]" class="threshold" name="levels[[[key]]]" type="number" min="0" max="[[max]]" value="[[value]]" required><span id="unit-[[key]]">[[unit]]</span></label>
+<label class="actions"><input data-field="levels.[[key]]" aria-labelledby="alert-[[key]] unit-[[key]]" class="threshold" name="levels[[[key]]]" type="number" min="0" max="[[max]]" value="[[value]]" required><span id="unit-[[key]]">[[unit]]</span></label>
 </div>
 </template>
 <button class="primary mt-2">Save alert settings</button>

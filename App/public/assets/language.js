@@ -1,16 +1,18 @@
 // Shared by Laravel and the offline tour. Student data uses translate="no".
 (() => {
   const root=document.documentElement;
-  let ar=false;
-  try { ar=localStorage.getItem('masrofy.language')==='ar'; } catch {}
-  if (location.protocol!=='file:') {
-    const saved=document.cookie.match(/(?:^|;\s*)masrofy_lang=(ar|en)\b/);
-    if (saved) ar=saved[1]==='ar';
-  }
-  root.lang=ar?'ar':'en';
-  root.dir=ar?'rtl':'ltr';
+  const ar=root.lang==='ar';
   const dictionary=new Map(`Masrofy|مصروفي
 Main|الرئيسية
+Scroll sideways to see all columns.|حرّك الجدول يمين وشمال عشان تشوف كل الأعمدة.
+Daily average available|متوسط المتاح يوميًا
+Skip this entry? It will leave the pending list without changing your balance.|تتخطّى المعاملة دي؟ هتتشال من قائمة الانتظار من غير ما رصيدك يتغيّر.
+Stop future entries? Pending entries will still be available.|توقّف التكرار؟ المعاملات اللي مستنية تأكيدك هتفضل موجودة.
+Enter a non-negative amount with up to two decimal places.|اكتب صفر أو مبلغ موجب لحد رقمين بعد العلامة العشرية.
+Minimum amount cannot exceed maximum amount.|أقل مبلغ لازم يكون أصغر من أو يساوي أكبر مبلغ.
+Enter a valid date.|اكتب تاريخ صحيح.
+From date cannot be after to date.|تاريخ البداية لازم يكون قبل تاريخ النهاية أو في نفس اليوم.
+Switch languages and discard your unsaved changes?|تغيّر اللغة وتسيب التعديلات اللي لسه ما حفظتهاش؟
 Skip to content|روح للمحتوى
 English|English
 Overview|نظرة عامة
@@ -58,7 +60,7 @@ Save profile|احفظ البيانات
 Change password|تغيير كلمة السر
 Update password|حدّث كلمة السر
 Required only when you change your email. Password reset links go to the saved address.|مطلوبة بس لو هتغيّر إيميلك. لينك تغيير كلمة السر هيوصلك على الإيميل المحفوظ.
-You can try changing the display name. Create a personal account to manage your email and password.|تقدر تجرّب تغيّر اسمك. اعمل حساب شخصي عشان تتحكم في الإيميل وكلمة السر.
+You can try changing the display name. Sign out of the demo to create a personal account.|تقدر تجرّب تغيّر اسمك. عشان تعمل حساب شخصي، سجّل خروج من الحساب التجريبي.
 Dark mode|الوضع الليلي
 Switch to light mode|شغّل الوضع الفاتح
 Switch to dark mode|شغّل الوضع الليلي
@@ -200,6 +202,10 @@ Choose a new category|اختار فئة جديدة
 Add a transaction for the current month|ضيف معاملة للشهر الحالي
 This verification link is invalid or expired.|لينك التأكيد ده مش صحيح أو صلاحيته انتهت.
 Request another verification link|اطلب لينك تأكيد تاني
+This form has expired.|انتهت صلاحية النموذج ده.
+This record is unavailable.|السجل ده مش متاح.
+No changes were saved. Open a fresh page and try again.|مفيش تغييرات اتحفظت. افتح صفحة جديدة وحاول تاني.
+Return to Masrofy|ارجع لمصروفي
 This month has no transactions.|مفيش معاملات في الشهر ده.
 Remove reserve|شيل الحجز
 Save monthly plan|احفظ خطة الشهر
@@ -248,6 +254,7 @@ View notifications|شوف الإشعارات
 Mark all as read|علّم الكل كمقروء
 Notification history|سجل الإشعارات
 Unread|لسه مقريتوش
+Unread notifications|إشعارات غير مقروءة
 Newer|الأحدث
 Older|الأقدم
 Alert settings|إعدادات التنبيهات
@@ -315,7 +322,6 @@ New laptop|لابتوب جديد
 Summer trip|رحلة الصيف
 Campus transport remaining|الباقي من مواصلات الجامعة
 Reserve for Campus transport|محجوز لمواصلات الجامعة
-Use Campus transport reserve|استخدم حجز مواصلات الجامعة
 How to spot a reserve expense|إزاي تعرف إن المصروف من الاحتياطي؟
 In the full Laravel app, check|في التطبيق الكامل، علّم على
 when entering an expense. Choosing Transport alone won’t use the reserve.|وإنت بتسجّل المصروف. اختيار المواصلات لوحده مش هيخصم من الاحتياطي.
@@ -368,7 +374,10 @@ Select an active category.|اختار تصنيف شغّال.
 This entry is no longer pending.|المعاملة دي مبقتش مستنية تأكيد.
 The category changed. Review the entry.|التصنيف اتغيّر. راجع المعاملة.
 Only expenses may use an existing reserve.|تقدر تستخدم احتياطي موجود للمصاريف بس.
-Your plan or balance changed. Review the refreshed figures before saving again.|خطتك أو رصيدك اتغيّر. راجع الأرقام الجديدة قبل ما تحفظ تاني.
+This reserve is no longer available. Review your reserve choice before saving.|الاحتياطي ده مبقاش متاح. راجع اختيارك للاحتياطي قبل ما تحفظ.
+This submission could not be saved. Review the form and try again.|مقدرناش نحفظ البيانات. راجع النموذج وحاول تاني.
+Your plan or balance changed.|خطتك أو رصيدك اتغيّر.
+Review the refreshed figures before saving again.|راجع الأرقام الجديدة قبل ما تحفظ تاني.
 Changes saved.|حفظنا التعديلات.
 Transaction recorded.|سجّلنا المعاملة.
 EGP 0 left. The reserve is used up. Checking this box still tags the expense, but the full amount reduces your available spending money.|فاضل صفر جنيه. الاحتياطي خلص. لو علّمت هنا هيتسجّل المصروف عليه، والمبلغ كله هيتخصم من المتاح.
@@ -412,6 +421,7 @@ Save limit|احفظ الحد
 Category limit updated.|حدّثنا حد الصرف.
 Restore this category before setting a limit.|رجّع الفئة دي الأول قبل ما تحط حد.
 The month changed. Review your category limits.|الشهر اتغيّر. راجع حدود الصرف.
+This category limit changed. Review the latest amount and try again.|حدّ الصرف للفئة دي اتغيّر. راجع المبلغ الجديد وجرّب تاني.
 Archived category. Restore it to set a new limit.|الفئة في الأرشيف. رجّعها عشان تحط حد جديد.
 Manage limits|عدّل حدود الصرف
 Set monthly spending targets for your expense categories.|حدد حدود شهرية لفئات مصاريفك.
@@ -421,7 +431,7 @@ Starting daily guide|المقترح في بداية اليوم
 Spent today|صرفت النهارده
 Total spent today|إجمالي صرف النهارده
 Spent from available money|الصرف من الفلوس المتاحة
-Left within today's guide|فاضل من مقترح النهارده
+Left from today's guide|فاضل من مقترح النهارده
 Estimated starting guide.|المقترح في بداية اليوم تقديري.
 Month-end forecast|توقّع نهاية الشهر
 Estimate if pending and scheduled entries through month-end are confirmed as ordinary transactions.|تقدير لو أكّدت كل المعاملات المستنية والمجدولة لآخر الشهر كمعاملات عادية.
@@ -433,8 +443,6 @@ Projected available money|الفلوس المتاحة المتوقعة
 Daily guide after expected expenses|المقترح اليومي بعد المصاريف المتوقعة
 Excludes other future purchases and savings. The adjusted daily guide excludes expected income until it arrives.|الحسبة من غير أي مشتريات أو تحويش تاني. المقترح اليومي المعدّل مش بيحسب الدخل المتوقع لحد ما يوصلك.
 Past month history is read-only.|تقدر تشوف معاملات الشهور اللي فاتت بس.
-Month|الشهر
-Type|النوع
 All types|كل الأنواع
 From date|من تاريخ
 To date|لحد تاريخ
@@ -448,6 +456,9 @@ Reset filters|امسح الفلاتر`.split('\n').map(row=>row.split('|')));
   });
   const translate=s=>{
     if(!ar || !s) return s;
+    // A goal name can start with a phrase like "Edit " or contain repeated spaces.
+    if(s.endsWith(' moved to the archive.')) return s.slice(0,-' moved to the archive.'.length)+' اتنقل للأرشيف.';
+    if(s.endsWith(' restored to your goals.')) return s.slice(0,-' restored to your goals.'.length)+' رجع لأهدافك.';
     s=s.replace(/\s+/g,' ').trim();
     if(dictionary.has(s)) return dictionary.get(s);
     if(/^You can add up to (\d+) extra reserves\.$/.test(s)) return s.replace(/^You can add up to (\d+) extra reserves\.$/,'تقدر تضيف لحد $1 حجز إضافي.');
@@ -456,11 +467,9 @@ Reset filters|امسح الفلاتر`.split('\n').map(row=>row.split('|')));
     if(/^([\d,.]+) EGP over limit$/.test(s)) return s.replace(/^([\d,.]+) EGP over limit$/,'$1 جنيه فوق الحد');
     if(/^([\d,.]+) EGP over today's guide$/.test(s)) return s.replace(/^([\d,.]+) EGP over today's guide$/,'$1 جنيه فوق مقترح النهارده');
     if(/^Hello, /.test(s)) return s.replace('Hello, ','أهلاً يا ');
-    if(/^Edit /.test(s)) return s.replace('Edit ','عدّل ');
+    if(s.startsWith('Edit ')) return 'عدّل '+translate(s.slice(5));
     const removed=s.match(/^Contribution removed\. EGP ([\d,.]+) returned to this month[’']s budget\.$/);
     if(removed) return 'مسحنا مبلغ التحويش ورجّعنا '+removed[1]+' جنيه لميزانية الشهر ده.';
-    if(s.endsWith(' moved to the archive.')) return s.slice(0,-' moved to the archive.'.length)+' اتنقل للأرشيف.';
-    if(s.endsWith(' restored to your goals.')) return s.slice(0,-' restored to your goals.'.length)+' رجع لأهدافك.';
     if(s.startsWith('Excluding this expense, ')) return translate('Excluding this expense,')+' '+translate(s.slice('Excluding this expense, '.length));
     if(s.includes(' · ')) return s.split(' · ').map(translate).join(' · ');
     if(s.endsWith(' ·')) return translate(s.slice(0,-2))+' ·';
@@ -474,7 +483,7 @@ Reset filters|امسح الفلاتر`.split('\n').map(row=>row.split('|')));
       .replace('(Month to date)','(لحد النهارده)').replace('vs. ','مقارنة بـ ')
       .replace(/^(\d+) days? left$/,'فاضل $1 يوم')
       .replace(/^Available money spread over (\d+) days?, including today\./,'المتاح متقسّم على $1 يوم، بما فيهم النهارده.')
-      .replace(/^Showing (\d+) of (\d+) entr(y|ies)/,'بنعرض $1 من $2 معاملة')
+      .replace(/^Showing (\d+) of (\d+) entr(y|ies)/,'المعاملات المعروضة $1 من $2')
       .replace(/^Share of (.+) EGP spent/,'نسبة من إجمالي مصاريفك $1 جنيه')
       .replace('Monthly report (EGP)','تقرير الشهر بالجنيه')
       .replace("Every contribution reduces this month's available money.",'كل مبلغ بتوفّره بيتخصم من المتاح الشهر ده.')
@@ -510,16 +519,29 @@ Reset filters|امسح الفلاتر`.split('\n').map(row=>row.split('|')));
     } else if(node.nodeType===1){
       for(const key of ['aria-label','placeholder','title','label']){
         const value=el.getAttribute(key);
-        if(value && translate(value)!==value) el.setAttribute(key,translate(value));
+        if(!value) continue;
+        const translated=key==='aria-label' && el.hasAttribute('data-custom')
+          ? value.replace(/^Edit /,'عدّل ') : translate(value);
+        if(translated!==value) el.setAttribute(key,translated);
       }
       node.childNodes.forEach(localize);
     }
   }
   document.addEventListener('DOMContentLoaded',()=>{
+    // The modal blocks language changes until closing discards its fields and acknowledgement.
+    const fields = 'form:not(#calculator) :is(input:not([type=hidden]),select,textarea),.ledger-filters :is(input,select)';
+    const value = el => el.type === 'checkbox' ? el.checked : el.value;
+    const initial = new Map(Array.from(document.querySelectorAll(fields),el=>[el,value(el)]));
+    function hasDraft(){
+      if (document.querySelector('.alert-danger[data-draft="1"],form [aria-invalid=true],.alert-danger a[data-error]')) return true;
+      if ([...initial.keys()].some(el=>!el.isConnected)) return true;
+      return Array.from(document.querySelectorAll(fields)).some(el=>initial.get(el)!==value(el) || el.validity.badInput);
+    }
     document.querySelectorAll('.language').forEach(button=>{
       button.lang=ar?'en':'ar';
       button.textContent=ar?'English':'مصري';
       button.onclick=()=>{
+        if (hasDraft() && !confirm(translate('Switch languages and discard your unsaved changes?'))) return;
         const lang=ar?'en':'ar';
         try {localStorage.setItem('masrofy.language',lang);} catch {}
         document.cookie='masrofy_lang='+lang+';path=/;max-age=31536000;SameSite=Lax';
@@ -530,6 +552,7 @@ Reset filters|امسح الفلاتر`.split('\n').map(row=>row.split('|')));
     localize(root);
     new MutationObserver(events=>{
       for(const event of events){
+        if (event.target.nodeType===1 && event.target.closest('[translate=no]')) continue;
         if(event.type==='childList') event.addedNodes.forEach(localize);
         else localize(event.target);
       }

@@ -306,7 +306,6 @@ New laptop|لابتوب جديد
 Summer trip|رحلة الصيف
 Campus transport remaining|الباقي من مواصلات الجامعة
 Reserve for Campus transport|محجوز لمواصلات الجامعة
-Use Campus transport reserve|استخدم حجز مواصلات الجامعة
 How to spot a reserve expense|إزاي تعرف إن المصروف من الاحتياطي؟
 In the full Laravel app, check|في التطبيق الكامل، علّم على
 when entering an expense. Choosing Transport alone won’t use the reserve.|وإنت بتسجّل المصروف. اختيار المواصلات لوحده مش هيخصم من الاحتياطي.
@@ -432,20 +431,21 @@ Overview of your budget|ملخص ميزانيتك`.split('\n').map(row=>row.spli
     if(node.nodeType===3){
       const original=node.data.trim();
       if(!original) return;
-      let translated=translate(original);
-      if(el.hasAttribute('data-custom')) translated=original.replace(/^(Expense|Income) · /,(_,kind)=>translate(kind)+' · ');
-      if(el.matches('option[data-left]')) translated=original.replace(/ EGP$/,' جنيه');
+      const translated=translate(original);
       if(original!==translated) node.data=node.data.replace(original,()=>translated);
     } else if(node.nodeType===1){
       for(const key of ['aria-label','placeholder','title','label']){
         const value=el.getAttribute(key);
-        if(value && translate(value)!==value) el.setAttribute(key,translate(value));
+        if(!value) continue;
+        const translated=translate(value);
+        if(translated!==value) el.setAttribute(key,translated);
       }
       node.childNodes.forEach(localize);
     }
   }
   document.addEventListener('DOMContentLoaded',()=>{
     document.querySelectorAll('.language').forEach(button=>{
+      button.lang=ar?'en':'ar';
       button.textContent=ar?'English':'مصري';
       button.onclick=()=>{
         const lang=ar?'en':'ar';

@@ -27,26 +27,12 @@ if (nav) {
     top.insertBefore(nav,before);
     focused?.focus({preventScroll:true});
   };
+  // At enlarged text sizes, keep the whole focused link in the scrollable dock.
+  nav.addEventListener('focusin', event => {
+    if (nav.scrollWidth > nav.clientWidth) event.target.scrollIntoView({inline:'nearest',block:'nearest'});
+  });
   compact.addEventListener('change',arrange);
   arrange();
-}
-// On a phone, keep the purchase actions next to the balance they affect.
-const overview = $('.overview-summary');
-if (overview) {
-  const phone = matchMedia('(max-width:759px)');
-  const buttons = $('#page-buttons');
-  const totals = overview.querySelector('.stats');
-  const arrangeSummary = () => {
-    const focused = buttons.querySelector(':focus');
-    if (phone.matches) overview.querySelector('.hero').after(buttons,totals);
-    else {
-      $('.heading').append(buttons);
-      overview.append(totals);
-    }
-    focused?.focus({preventScroll:true});
-  };
-  arrangeSummary();
-  phone.addEventListener('change',arrangeSummary);
 }
 document.querySelectorAll('[data-open]').forEach(btn => btn.onclick = () => {
   document.getElementById(btn.dataset.open).showModal();
@@ -64,6 +50,14 @@ document.querySelectorAll('[data-error]').forEach(link => link.onclick = event =
   field.scrollIntoView({block:'center'});
 });
 if ($('.remove')) $('.remove').onsubmit = () => $('#delete_shortfall')?.checked || confirm(window.masrofyText('Delete this transaction and update the budget?'));
+document.querySelectorAll('form[action="/tools/skip"],form[action="/tools/stop"]').forEach(form => {
+  const question = form.matches('[action="/tools/skip"]')
+    ? 'Skip this entry? It will leave the pending list without changing your balance.'
+    : 'Stop future entries? Pending entries will still be available.';
+  form.addEventListener('submit', event => {
+    if (!confirm(window.masrofyText(question))) event.preventDefault();
+  });
+});
 if ($('#kind') && $('#reserve')) {
   const toggle = () => {
     const income = $('#kind').selectedOptions[0].dataset.kind === 'income';
@@ -114,10 +108,10 @@ if ($('#add-slot')) {
     add.focus();
   };
 }
-if ($('#reserve-key')) $('#reserve-key').onchange=e=>{
-  const left=e.target.selectedOptions[0].dataset.left;
-  $('#reserve-hint').textContent='EGP '+left+' remains. Any amount above this will reduce your available spending money.';
-};
+$('#reserve-key')?.addEventListener('change', event => {
+  const option = event.target.selectedOptions[0];
+  $('#reserve-status').textContent = window.masrofyText(option.dataset.hint);
+});
 // Use the server's decimal grammar for both previews. Empty input shows the calculator baseline.
 function previewPiastres(field) {
   const match=/^([0-9]{1,8})(?:\.([0-9]{1,2}))?$/.exec(field.value.trim());
@@ -125,6 +119,11 @@ function previewPiastres(field) {
   const invalid=field.validity.badInput || (field.value!=='' && value===0);
   field.setCustomValidity(invalid ? window.masrofyText('Enter a positive amount with up to 8 whole digits and 2 decimals.') : '');
   return invalid ? null : value;
+}
+function formatAmount(piastres) {
+  return (piastres/100).toLocaleString('en-US',{
+    minimumFractionDigits:piastres%100 ? 2 : 0,maximumFractionDigits:2
+  });
 }
 document.querySelectorAll('.contribution').forEach(f=>{
   const result=f.nextElementSibling;
@@ -135,7 +134,7 @@ document.querySelectorAll('.contribution').forEach(f=>{
       return;
     }
     const free=Number(f.dataset.free)-value;
-    const egp=n=>(n/100).toLocaleString('en-US',{maximumFractionDigits:2})+' EGP';
+    const egp=n=>formatAmount(n)+' EGP';
     result.textContent=!value || !f.amount.validity.valid?'':free<0 || value>Number(f.dataset.limit)
       ?'Above your available money or remaining target.'
       :'After saving: '+egp(free)+' available · '+egp(Math.floor(free/Number(f.dataset.days)))+' / day';
@@ -157,52 +156,101 @@ if (transactions) {
   const search = $('#note-search');
   const clearSearch = $('#clear-search');
   const rows = transactions.querySelectorAll('.item[data-category]');
-  const fields = ['history-kind','history-from','history-to','history-min','history-max'].map(id=>document.getElementById(id)).filter(Boolean);
+  const kind = $('#history-kind');
+  const from = $('#history-from'), to = $('#history-to');
+  const minimum = $('#history-min'), maximum = $('#history-max');
+  const ranges = [from,to,minimum,maximum];
+  const reset = $('#reset-history-filters');
+  const error = $('#filter-error');
+  const results = transactions.querySelector('.ledger-results');
   const toggle = $('#toggle-history');
   const extra = $('#extra-history');
   const expanded = show => {
     extra.hidden = !show;
     toggle.setAttribute('aria-expanded',String(show));
   };
-  try { expanded(sessionStorage.getItem('masrofy.filters') !== 'compact'); } catch {}
+  let preference;
+  try { preference = sessionStorage.getItem('masrofy.filters'); } catch {}
+  const compact = matchMedia('(max-width:950px), (max-height:680px)');
+  const defaultLayout = () => {
+    if (!preference && !extra.contains(document.activeElement)) expanded(!compact.matches);
+  };
+  if (preference) expanded(preference === 'open');
+  else defaultLayout();
+  compact.addEventListener('change',defaultLayout);
   toggle.onclick = () => {
     expanded(extra.hidden);
-    try { sessionStorage.setItem('masrofy.filters',extra.hidden ? 'compact' : 'open'); } catch {}
+    preference = extra.hidden ? 'compact' : 'open';
+    try { sessionStorage.setItem('masrofy.filters',preference); } catch {}
   };
-  const fieldValue = id => document.getElementById(id)?.value || '';
-  const piastres = value => value === '' ? null : Math.round(Number(value)*100);
+  // Do not round an invalid amount into a different filter or report a false empty month.
+  function rangeError() {
+    const dates = [from,to].filter(field=>!field.validity.valid);
+    if (dates.length) return [dates,'Enter a valid date.'];
+    if (from.value && to.value && from.valueAsNumber > to.valueAsNumber)
+      return [[from,to],'From date cannot be after to date.'];
+    const amounts = [minimum,maximum].filter(field=>!field.validity.valid || /e|\.\d{3}/i.test(field.value));
+    if (amounts.length) return [amounts,'Enter a non-negative amount with up to two decimal places.'];
+    if (minimum.valueAsNumber > maximum.valueAsNumber)
+      return [[minimum,maximum],'Minimum amount cannot exceed maximum amount.'];
+    return [[], ''];
+  }
   const applyFilter = () => {
     const query = search.value.trim().toLowerCase();
-    const kind = fieldValue('history-kind');
-    const from = fieldValue('history-from');
-    const to = fieldValue('history-to');
-    const minimum = piastres(fieldValue('history-min'));
-    const maximum = piastres(fieldValue('history-max'));
-    let visible = 0;
-    for (const row of rows) {
-      const categoryMatches = !filter.value || row.dataset.category === filter.value;
-      const noteMatches = !query || (row.dataset.note || '').toLowerCase().includes(query);
-      const amount = Number(row.dataset.amount);
-      const historyMatches = (!kind || row.dataset.kind===kind) && (!from || row.dataset.date>=from) &&
-        (!to || row.dataset.date<=to) && (minimum===null || amount>=minimum) && (maximum===null || amount<=maximum);
-      row.hidden = !(categoryMatches && noteMatches && historyMatches);
-      if (!row.hidden) visible++;
+    const [invalid,message] = rangeError();
+    for (const field of ranges) {
+      if (invalid.includes(field)) {
+        field.setAttribute('aria-invalid','true');
+        field.setAttribute('aria-describedby',error.id);
+      } else {
+        field.removeAttribute('aria-invalid');
+        field.removeAttribute('aria-describedby');
+      }
     }
+    error.hidden = !message;
+    const explanation = window.masrofyText(message);
+    if (error.textContent !== explanation) error.textContent = explanation;
+    results.hidden = !!message;
     clearSearch.hidden = !search.value;
-    const active = fields.slice(1).filter(field=>field.value).length;
+    const active = ranges.filter(field=>field.value || !field.validity.valid).length;
     $('#filter-total').hidden = !active;
     $('#filter-total').textContent = String(active);
-    $('#reset-history-filters').disabled = !active && !query && !filter.value && !kind;
-    $('#match-count').textContent = rows.length && (query || filter.value || fields.some(field=>field.value))
+    const category = filter.value, type = kind.value;
+    const filtered = active || query || category || type;
+    const count = $('#match-count');
+    if (message) {
+      count.textContent = '';
+      reset.hidden = false;
+      return;
+    }
+    const start = from.value, end = to.value;
+    const min = minimum.value ? Math.round(minimum.valueAsNumber*100) : 0;
+    const max = maximum.value ? Math.round(maximum.valueAsNumber*100) : Infinity;
+    let visible = 0;
+    for (const row of rows) {
+      const categoryMatches = !category || row.dataset.category === category;
+      const noteMatches = !query || (row.dataset.note || '').toLowerCase().includes(query);
+      const amount = Number(row.dataset.amount);
+      const historyMatches = (!type || row.dataset.kind===type) && (!start || row.dataset.date>=start) &&
+        (!end || row.dataset.date<=end) && amount>=min && amount<=max;
+      const matches = categoryMatches && noteMatches && historyMatches;
+      const hidden = !matches;
+      if (row.hidden !== hidden) row.hidden = hidden;
+      if (matches) visible++;
+    }
+    count.textContent = rows.length && filtered
       ? `Showing ${visible} of ${rows.length} ${rows.length === 1 ? 'entry' : 'entries'}` : '';
     const noMatches = rows.length > 0 && !visible;
+    // The empty result already offers a keyboard-accessible clear action.
+    reset.hidden = !filtered || noMatches;
     $('#none').hidden = !noMatches;
     transactions.querySelector('.rows').hidden = noMatches;
   };
   search.oninput = applyFilter;
   filter.onchange = applyFilter;
-  fields.forEach(field=>field.addEventListener('input',applyFilter));
-  applyFilter();
+  [kind,...ranges].forEach(field=>field.addEventListener('input',applyFilter));
+  // History navigation can restore controls after load without firing input events.
+  window.addEventListener('pageshow',applyFilter);
   clearSearch.onclick = () => {
     search.value = '';
     applyFilter();
@@ -211,18 +259,22 @@ if (transactions) {
   const clearFilters = () => {
     search.value = '';
     filter.value = '';
-    fields.forEach(field=>field.value='');
+    [kind,...ranges].forEach(field=>field.value='');
     applyFilter();
     filter.focus();
   };
   $('#clear-filter').onclick = clearFilters;
-  $('#reset-history-filters')?.addEventListener('click',clearFilters);
+  reset.addEventListener('click',clearFilters);
 }
 $('#print-report')?.addEventListener('click', () => window.print());
 const tableRegion = $('.table-responsive');
 if (tableRegion) {
   const updateTabStop = () => {
-    tableRegion.tabIndex = tableRegion.scrollWidth > tableRegion.clientWidth || tableRegion.scrollHeight > tableRegion.clientHeight ? 0 : -1;
+    const wide = tableRegion.scrollWidth > tableRegion.clientWidth;
+    tableRegion.tabIndex = wide || tableRegion.scrollHeight > tableRegion.clientHeight ? 0 : -1;
+    $('#expense-scroll').hidden = !wide;
+    if (wide) tableRegion.setAttribute('aria-describedby','expense-scroll');
+    else tableRegion.removeAttribute('aria-describedby');
   };
   const resize = new ResizeObserver(updateTabStop);
   resize.observe(tableRegion);
@@ -231,9 +283,6 @@ if (tableRegion) {
 }
 const form = $('#calculator');
 if (form) {
-  const formatAmount = p => (p/100).toLocaleString('en-US',{
-    minimumFractionDigits:p%100 ? 2 : 0,maximumFractionDigits:2
-  });
   const show = () => {
     const result = form.querySelector('.result');
     result.replaceChildren();
@@ -298,12 +347,13 @@ if (form) {
       field.removeAttribute('aria-describedby');
     });
     form.amount.value = form.note.value = '';
-    form.category.selectedIndex = 0;
+    form.category.selectedIndex = [...form.category.options].findIndex(option=>!option.disabled);
+    form.category.setCustomValidity('');
     show();
   });
 }
 
-// Reuse the category palette on both pages. Keep precise labels in the DOM.
+// Report rings read the current theme's category palette.
 function paintDonut(ring, slices) {
   let edge = 0;
   const stops = [...slices].map(slice => {
@@ -315,31 +365,44 @@ function paintDonut(ring, slices) {
   });
   ring.style.backgroundImage = stops.length ? 'conic-gradient('+stops.join(',')+')' : '';
 }
-function drawDonuts() {
-  document.querySelectorAll('.donut,.ring').forEach(ring => {
-    paintDonut(ring,ring.closest('section').querySelectorAll('[data-share]'));
-  });
+if ($('#insights')) {
+  new MutationObserver(() => {
+    document.querySelectorAll('#insights .ring').forEach(ring => {
+      paintDonut(ring,ring.closest('section').querySelectorAll('[data-share]'));
+    });
+  }).observe(root,{attributes:true,attributeFilter:['data-bs-theme']});
 }
-drawDonuts();
-new MutationObserver(drawDonuts).observe(root,{attributes:true,attributeFilter:['data-bs-theme']});
-const spendingTotal = $('.donut b');
-if (spendingTotal?.textContent.trim().length > 8) spendingTotal.closest('.donut').classList.add('long-total');
 document.querySelectorAll('.stat strong').forEach(value => {
   if (value.firstChild.textContent.trim().length > 7) value.closest('.stat').classList.add('large-stat');
 });
 
 // A delayed indicator avoids flashing on quick responses. Never change submitted fields.
 let pending;
+function clearPending() {
+  if (!pending) return;
+  clearTimeout(pending.timer);
+  pending.form.removeAttribute('aria-busy');
+  pending = null;
+  root.removeAttribute('aria-busy');
+}
 document.addEventListener('submit', event => {
   const form = event.target;
   if (event.defaultPrevented || form.action.endsWith('/settings/export')) return;
-  clearTimeout(pending);
-  pending = setTimeout(() => {
+  clearPending();
+  pending = {form};
+  pending.timer = setTimeout(() => {
     root.setAttribute('aria-busy','true');
     form.setAttribute('aria-busy','true');
+    // A stopped navigation can leave this document active without another pageshow.
+    pending.timer = setTimeout(clearPending, 15000);
   }, 220);
 });
-window.addEventListener('pageshow', () => {
-  clearTimeout(pending);
-  document.querySelectorAll('[aria-busy]').forEach(element=>element.removeAttribute('aria-busy'));
+window.addEventListener('pageshow',clearPending);
+window.navigation?.addEventListener('navigate', event => {
+  // A retry can abort its predecessor after the new submit event.
+  const submission = pending;
+  if (submission) event.signal.addEventListener('abort', () => {
+    if (pending === submission) clearPending();
+  }, {once:true});
 });
+document.addEventListener('input',clearPending);

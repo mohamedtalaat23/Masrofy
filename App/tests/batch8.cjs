@@ -38,7 +38,14 @@ function seed(email, opening) {
     const p=await browser.newPage({viewport:{width:360,height:820}});
     p.setDefaultTimeout(9000);
     const errors=[];
-    p.on('pageerror',e=>errors.push(e.message));
+    function watch(page){
+      page.on('pageerror',e=>errors.push(e.message));
+      page.on('console',message=>{if(message.type()==='error') errors.push(message.text())});
+      page.on('response',response=>{
+        if(response.url().startsWith(base+'/assets/') && response.status()>=400) errors.push(response.status()+' '+response.url());
+      });
+    }
+    watch(p);
     const go=async page=>assert.equal((await p.goto(base+page)).status(),200,page);
     const data=s=>p.locator(s).evaluate(f=>Object.fromEntries(new FormData(f)));
     const fits=async()=>assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),new URL(p.url()).pathname);
@@ -133,7 +140,9 @@ function seed(email, opening) {
     await go('/settings');
     assert.equal(await p.inputValue('#profile-email'),updated);
     assert.equal(await p.inputValue('#profile-name'),'Mona Ali');
-    const other=await browser.newPage();
+    const otherContext=await browser.newContext();
+    const other=await otherContext.newPage();
+    watch(other);
     const login=async (page,pw)=>{
       await page.goto(base+'/login');
       await page.fill('#email',updated);
@@ -164,6 +173,19 @@ function seed(email, opening) {
     assert(link,'Expected the local reset email for this disposable account');
     await other.goto(link);
     assert.equal(await other.inputValue('#email'),updated);
+    const secondTab=await otherContext.newPage();
+    watch(secondTab);
+    await secondTab.goto(base+'/login');
+    await other.fill('#password',randomUUID());
+    await other.fill('#password_confirmation',randomUUID());
+    await other.click('form.stack button');
+    assert(new URL(other.url()).pathname===new URL(link).pathname,'Validation must return to the same reset form');
+    assert.equal(await other.inputValue('#password'),'');
+    assert.equal(await other.inputValue('#password_confirmation'),'');
+    assert.equal(await other.inputValue('#email'),updated);
+    assert.equal(await other.locator('a[data-error][href="#password_confirmation"]').count(),1);
+    await secondTab.close();
+    console.log('PASS reset confirmation recovery with another tab open and no referring URL');
     const reset=randomUUID();
     await other.fill('#password',reset);
     await other.fill('#password_confirmation',reset);
@@ -180,6 +202,7 @@ function seed(email, opening) {
     assert.equal(await p.innerText('.hero .big'),'1,000.25 EGP');
     console.log('PASS recovery link, single use, session invalidation and sign-in after reset');
     await p.click('form.account button');
+    await p.waitForURL(base+'/login');
     const second=randomUUID()+'@example.test';
     await register(second);
     seed(second,12345);
@@ -187,12 +210,28 @@ function seed(email, opening) {
     await p.selectOption('#rollover','manual');
     await p.fill('#opening','60');
     await p.fill('#reserve','0');
-    await p.click('#monthly-plan button');
+    await p.click('#monthly-plan .primary');
     assert.equal(await p.innerText('.hero .big'),'60 EGP');
     await post('/edit-goal',{...edit,_token:(await data('form.account'))._token},404);
-    assert.deepEqual(errors,[]);
+    // The first goal was deleted. Exercise ownership with the second student's active goal.
+    await go('/goals');
+    await p.click('.manage-link');
+    const active=await data('[action="/edit-goal"]');
+    assert.notEqual(active.goal,edit.goal);
+    assert.equal(active.name,'Bike');
+    await login(other,reset);
+    await other.waitForSelector('.hero');
+    const token=await other.inputValue('form.account [name=_token]');
+    const forbidden=await other.request.post(base+'/edit-goal',{
+      form:{...active,name:'Renamed bike',_token:token},maxRedirects:0
+    });
+    assert.equal(forbidden.status(),404);
+    await p.reload();
+    assert.equal(await p.inputValue('#name'),active.name);
+    assert.equal(await p.inputValue('#amount'),active.amount);
     console.log('PASS manual override and account isolation');
     await p.click('form.account button');
+    await p.waitForURL(base+'/login');
     await go('/forgot-password');
     await p.click('.language');
     await p.waitForSelector('html[dir=rtl]');
@@ -203,6 +242,7 @@ function seed(email, opening) {
     const mail=fs.readFileSync(log,'utf8').replace(/=\r?\n/g,'');
     const decoded=Buffer.from(mail.replace(/=([0-9A-F]{2})/g,(_,hex)=>String.fromCharCode(parseInt(hex,16))),'latin1').toString();
     assert(mail.includes('افتح اللينك')||decoded.includes('افتح اللينك'),'Expected Egyptian Arabic reset instructions');
+    assert.deepEqual(errors,[]);
     console.log('PASS Egyptian Arabic recovery message and local reset email');
   } finally {await browser.close()}
 })().catch(error=>{console.error(error);process.exitCode=1});

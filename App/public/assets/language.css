@@ -1,15 +1,19 @@
-[dir=rtl] :is(h1,.sign h2){font-family:Tahoma,Arial,sans-serif;font-weight:700}
+[dir=rtl] :is(h1,.promise-title){font-family:Tahoma,Arial,sans-serif;font-weight:700}
 [dir=rtl] body{font-family:Tahoma,Arial,sans-serif;text-align:start;font-weight:400;line-height:1.6}
-[dir=rtl] :is(h1,h2,h3,.big,.brand,.eyebrow,.overline,.stat strong,.heroBottom b,.daily-values b,.donut b){letter-spacing:normal;line-height:1.4}
+[dir=rtl] :is(h1,h2,h3,.promise-title,.big,.brand,.eyebrow,.overline,.stat strong,.heroBottom b,.daily-values b){letter-spacing:normal;line-height:1.4}
 [dir=rtl] :is(.muted,.hint,.sub,.item small,nav a,.primary,.secondary,label,.between a,summary){font-size:.875rem}
 [dir=rtl] :is(input[type=email],input[type=number],input[inputmode=decimal],input[type=date]){direction:ltr;text-align:right}
 [dir=rtl] :is(.amount,.big,.trend,.line b,.goal strong,.notice bdi){unicode-bidi:isolate}
 [dir=rtl] .cover:before{right:auto;left:0}
+[dir=rtl] .hero:before{background-position:right bottom}
+[dir=rtl] .guide .between{gap:4px 8px}
+[dir=rtl] .hero .between{gap:4px 12px}
+[dir=rtl] :is(.heading h1,.guide h2){letter-spacing:0}
 [dir=rtl] .stat strong{letter-spacing:normal}
 [dir=rtl] .item .flex-grow-1 b{text-align:right}
 [dir=rtl] .text-end{text-align:left!important}
 [dir=rtl] :is(th,td):not(.text-end){text-align:start}
-[dir=rtl] .hero:before,[dir=rtl] .hero:after,[dir=rtl] .cover:before,[dir=rtl] .cover:after,
+[dir=rtl] .hero:before,[dir=rtl] .cover:before,[dir=rtl] .cover:after,
 [dir=rtl] :is(.bi-arrow-right,.bi-arrow-left,.bi-box-arrow-right):before{transform:scaleX(-1)}
 @media screen and (max-width:599px){
   [dir=rtl] :is(nav a,.primary,.secondary,.guide .between a){font-size:.8125rem}

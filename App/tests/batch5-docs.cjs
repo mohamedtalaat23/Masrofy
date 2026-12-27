@@ -115,7 +115,7 @@ async function shell(p,file,width,dark){
   assert.equal(await p.innerText('.demo'),'Preview');
   assert.match(await p.innerText('footer'),/Read-only preview.*Laravel app/s);
   assert.equal(await p.locator('form:not([method=dialog]),form[action],a[download],.avatar').count(),0);
-  assert.equal(await p.locator('link[href="assets/site.css?v=7"],script[src="assets/site.js?v=7"]').count(),2);
+  assert.equal(await p.locator('link[href="assets/site.css?v=9"],script[src="assets/site.js?v=9"],script[src="assets/language.js?v=9"]').count(),3);
   assert(await p.evaluate(()=>[...document.images].every(img=>img.complete && img.naturalWidth>0)));
   await tabTo(p,'.skip');
   await p.keyboard.press('Enter');
@@ -229,6 +229,70 @@ async function transactions(p){
   assert.equal(await rows.count(),6);
   assert.equal(await count.innerText(),'');
   assert(await p.isHidden('#none'));
+
+  await p.selectOption('#filter','1');
+  const visibleCategories=()=>rows.evaluateAll(els=>els.map(el=>el.dataset.category));
+  assert.deepEqual(await visibleCategories(),['1','1']);
+  await p.click('nav a[href="reports.html"]');
+  await p.waitForURL(base+'/reports.html');
+  await p.evaluate(()=>document.fonts.ready);
+  await p.goBack();
+  assert.equal(await p.inputValue('#filter'),'1');
+  assert.deepEqual(await visibleCategories(),['1','1'],'Restored category must match the visible entries');
+}
+
+async function compactLayouts(p){
+  await visit(p,'transactions.html');
+  for(const dir of ['ltr','rtl']){
+    if(dir==='rtl'){
+      await p.click('.language');
+      await p.waitForSelector('html[dir=rtl]');
+      await p.evaluate(()=>document.fonts.ready);
+    }
+    for(const width of [320,768]){
+      await p.setViewportSize({width,height:820});
+      const links=await p.locator('nav a').evaluateAll(els=>els.map(el=>el.offsetTop));
+      assert.equal(new Set(links).size,1,dir+' navigation row at '+width);
+      assert(await p.locator('.transaction-tools h2').evaluate(el=>
+        el.scrollWidth<=el.clientWidth+1 && el.offsetHeight<parseFloat(getComputedStyle(el).lineHeight)*1.5
+      ),dir+' month heading at '+width);
+      assert(await p.locator('.amount b').evaluateAll(els=>els.length===6 && els.every(el=>{
+        const number=el.querySelector('bdi');
+        if(!number || !/^[−+]/.test(number.textContent))return false;
+        const part=document.createRange();
+        function left(i){
+          part.setStart(number.firstChild,i);
+          part.setEnd(number.firstChild,i+1);
+          return part.getBoundingClientRect().left;
+        }
+        return left(0)<left(1);
+      })),dir+' leading signs at '+width);
+    }
+    await p.setViewportSize({width:951,height:820});
+    await p.addStyleTag({content:'html {font-size:200%}'});
+    assert(await p.locator('.transaction-tools h2').evaluate(el=>
+      el.clientWidth>0 && el.scrollWidth<=el.clientWidth+1 && document.documentElement.scrollWidth<=innerWidth
+    ),dir+' enlarged month heading');
+    await p.setViewportSize({width:320,height:820});
+    await visit(p,'index.html');
+    await p.addStyleTag({content:'html {font-size:200%}'});
+    for(const selector of ['.stat','.stat>div','.stat strong','.item small']){
+      assert(await p.locator(selector).evaluateAll(els=>els.length>0 &&
+        els.every(el=>el.scrollWidth<=el.clientWidth+1)),dir+' enlarged '+selector);
+    }
+    await visit(p,'transactions.html');
+  }
+  await p.setViewportSize({width:320,height:568});
+  await visit(p,'reports.html');
+  assert(await p.locator('.table-responsive').evaluate(el=>{
+    const region=el.getBoundingClientRect();
+    return [0,-el.scrollWidth].every(x=>{
+      el.scrollLeft=x;
+      const cell=el.querySelector('td.text-end').getBoundingClientRect();
+      return cell.left>=region.left-1 && cell.right<=region.right+1;
+    });
+  }),'Arabic report amounts stay in view while scrolling');
+  console.log('Compact tour navigation, month, signed rows and pinned report amounts passed');
 }
 
 async function planAndGoals(p){
@@ -274,6 +338,11 @@ async function reports(p){
   await p.emulateMedia({media:'print'});
   for(const selector of ['nav','.account','.actions','.skip','.demo','footer']) assert(await p.isHidden(selector),selector);
   assert(await p.isVisible('.comparison-head'));
+  const printHeader=()=>p.locator('.comparison-head').evaluate(el=>getComputedStyle(el).backgroundColor);
+  const darkPrintHeader=await printHeader();
+  await p.locator('.theme-toggle').evaluate(button=>button.click());
+  assert.equal(await printHeader(),darkPrintHeader,'Printed comparison headers must stay light');
+  await p.locator('.theme-toggle').evaluate(button=>button.click());
   assert.equal(await p.locator('.table-responsive').evaluate(el=>getComputedStyle(el).overflow),'visible');
   assert(await p.isHidden('#insights'));
   assert(await p.evaluate(()=>[...document.querySelectorAll('body,section.panel:not(.graph),th,td,.trend,.trend small')].every(el=>{
@@ -322,7 +391,8 @@ async function reports(p){
       console.log(dark?'Dark':'Light','passed all pages at',widths,'plus calculator and filters');
     }
     await reports(p);
-    for(const file of ['bootstrap.min.css','icons.css','site.css','site.js','jakarta.woff2','icons.woff2','mark.svg','dunes.svg']){
+    await compactLayouts(p);
+    for(const file of ['bootstrap.min.css','icons.css','site.css','site.js','jakarta.woff2','icons.woff2','mark.svg','note.svg']){
       assert(assets.has('/assets/'+file),'missing '+file);
     }
     assert.deepEqual(errors,[]);

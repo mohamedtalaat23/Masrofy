@@ -1,6 +1,6 @@
 <template id="page-actions">
-<button class="secondary" data-open="preview"><i class="bi bi-calculator"></i>Can I afford it?</button>
-<a class="primary" href="/entry"><i class="bi bi-plus-lg"></i>Add transaction</a>
+<button class="secondary" data-open="preview"><i class="bi bi-calculator" aria-hidden="true"></i>Can I afford it?</button>
+<a class="primary" href="/entry"><i class="bi bi-plus-lg" aria-hidden="true"></i>Add transaction</a>
 </template>
 <template data-include="availability"></template>
 <template data-if="warnings">
@@ -23,27 +23,26 @@
     <div>Reserved <i class="bi bi-lock" aria-hidden="true"></i><b>[[reserve]] EGP</b></div>
   </div>
 </section>
-<section class="panel guide">
+<section class="panel guide" id="today-spending">
   <div class="between">
-    <h2><i class="bi bi-brightness-high" aria-hidden="true"></i> Today's guide</h2>
-    <a href="/plan">View monthly plan <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+    <h2>Left from today's guide</h2>
+    <a href="/plan">Monthly plan <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
   </div>
-  <strong class="big">[[daily]] <small>EGP / day</small></strong>
-  <p class="muted">Available money spread over [[days]] [[dayLabel]], including today.</p>
-  <div id="today-spending">
-    <div class="daily-values">
-      <div>Total spent today<b>[[todayTotal]] EGP</b></div>
-      <div>Left within today's guide<b class="positive">[[todayLeft]] EGP</b></div>
-    </div>
-    <template data-if="overspent"><p class="text-danger mt-2">[[todayOver]] EGP over today's guide</p></template>
-    <details>
-      <summary>Today's spending</summary>
-      <p class="muted">Spending from available money, including any uncovered reserve expenses.</p>
-      <div class="line"><span>Starting daily guide</span><b>[[todayOriginal]] EGP</b></div>
-      <div class="line"><span>Spent from available money</span><b>[[todaySpent]] EGP</b></div>
-      <template data-if="todayEstimated"><p class="muted">Estimated starting guide.</p></template>
-    </details>
+  <strong class="big">[[todayLeft]] <small>EGP</small></strong>
+  <template data-if="overspent"><p class="text-danger">[[todayOver]] EGP over today's guide</p></template>
+  <div class="daily-values">
+    <div>Total spent today<b>[[todayTotal]] EGP</b></div>
+    <div>Daily average available<b>[[daily]] EGP / day</b></div>
   </div>
+  <details>
+    <summary>Today's spending</summary>
+    <p class="muted">Spending from available money, including any uncovered reserve expenses.</p>
+    <div class="line"><span>Starting daily guide</span><b>[[todayOriginal]] EGP</b></div>
+    <div class="line"><span>Spent from available money</span><b>[[todaySpent]] EGP</b></div>
+    <template data-if="todayEstimated"><p class="muted">Estimated starting guide.</p></template>
+    <p class="muted"><strong>Daily average available</strong></p>
+    <p class="muted">Available money spread over [[days]] [[dayLabel]], including today.</p>
+  </details>
 </section>
 </div>
 <div class="stats panel">
@@ -61,10 +60,15 @@
     <div class="between"><h2>Expenses by category</h2><a href="/reports">Reports <i class="bi bi-arrow-right" aria-hidden="true"></i></a></div>
     <template data-if="groups">
     <div class="composition">
-      <div class="donut"><div><b>[[expenses]]</b> EGP</div></div>
+      <div class="between"><span>Expenses</span><b>[[expenses]] EGP</b></div>
       <ul>
         <template data-each="groups">
-        <li data-icon="[[icon]]" data-share="[[share]]"><bdi data-translate="customName">[[name]]</bdi><b>[[subtotal]] EGP</b></li>
+        <li data-icon="[[icon]]">
+          <bdi data-translate="customName">[[name]]</bdi>
+          <span class="muted"><bdi dir="ltr">[[shareLabel]]%</bdi></span>
+          <b>[[subtotal]] EGP</b>
+          <div class="track" aria-hidden="true"><div style="width:[[share]]%"></div></div>
+        </li>
         </template>
       </ul>
     </div>
@@ -99,9 +103,9 @@
 </section>
 </div>
 <dialog id="preview" aria-labelledby="try">
-<div class="between"><h2 id="try">Can I afford it?</h2><button type="button" class="plain" data-close aria-label="Close"><i class="bi bi-x-lg"></i></button></div>
+<div class="between"><h2 id="try">Can I afford it?</h2><button type="button" class="plain" data-close aria-label="Close"><i class="bi bi-x-lg" aria-hidden="true"></i></button></div>
 <p class="muted mt-2">This is an estimate. Recording here saves an ordinary expense without using your reserve. <a href="/entry">Use the full transaction form</a> to apply a reserve.</p>
-<form class="stack" action="/entry" method="post" id="calculator" data-free="[[freeRaw]]" data-days="[[days]]" data-cash="[[cashRaw]]">
+<form class="stack" action="/entry" method="post" id="calculator" autocomplete="off" data-free="[[freeRaw]]" data-days="[[days]]" data-cash="[[cashRaw]]">
 <template data-if="recover"> <template data-include="errors"></template> </template>
 <input type="hidden" name="month" value="[[month]]">
 <input type="hidden" name="key" value="[[entryKey]]">
@@ -109,7 +113,7 @@
 <input type="hidden" name="source" value="calculator">
 <input type="hidden" name="date" value="[[today]]">
 <label>Purchase amount (EGP)<input data-field="amount" data-scope="preview" autofocus required name="amount" type="text" inputmode="decimal" placeholder="0.00" value="[[amount]]"></label>
-<label>Category<select data-field="category" data-scope="preview" name="category"><template data-each="categories"><option value="[[id]]" data-translate="customName" data-selected="selected">[[name]]</option></template></select></label>
+<label>Category<select data-field="category" data-scope="preview" name="category" required><template data-if="categoryError"><option value="" selected disabled>Choose a category</option></template><template data-each="categories"><option value="[[id]]" data-translate="customName" data-selected="selected">[[name]]</option></template></select></label>
 <label>Description (optional)<input data-field="note" data-scope="preview" name="note" maxlength="120" value="[[note]]"></label>
 <div class="result" tabindex="0" role="group" aria-label="Purchase estimate" aria-live="polite"></div>
 <template data-if="shortfall">

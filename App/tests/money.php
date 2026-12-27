@@ -3,7 +3,8 @@ require __DIR__.'/../vendor/autoload.php';
 use App\BudgetCalculator as Calc;
 use App\ExpenseCsv;
 use App\Models\{MonthlyPlan,GoalContribution};
-use Illuminate\Support\Collection;
+use App\Planning;
+use Carbon\CarbonImmutable;
 
 function same($a,$b){
     if($a!==$b) throw new Exception("Expected $b and got $a");
@@ -46,6 +47,8 @@ echo "PASS configured reserve changes version even when both reserves are exhaus
 foreach([0=>'0.00',5=>'0.05',50=>'0.50',12505=>'125.05',12550=>'125.50',
     120000=>'1200.00',9999999999=>'99999999.99',-5=>'-0.05',-12550=>'-125.50'] as $amount=>$expected){
     same(ExpenseCsv::amount($amount),$expected);
+    same(Calc::decimal($amount),$expected);
+    if($amount>=0) same(Calc::piastres(Calc::decimal($amount)),$amount);
 }
 foreach(['=SUM(1,2)','  +cmd',"\ttext","\rtext"," \t\r-1",' @name'] as $text){
     same(ExpenseCsv::text($text),"'".$text);
@@ -63,6 +66,21 @@ same(Calc::change(-600,-100),['difference'=>-500,'percent'=>null]);
 echo "PASS exact CSV decimals, spreadsheet text safety and comparison baselines\n";
 
 foreach([['monthly','2027-01-31','2027-02-28','2027-03-31'],['yearly','2024-02-29','2027-02-28','2028-02-29']] as [$frequency,$starts,$due,$expected]){
-    same(App\StudentDay::nextDate((object)compact('frequency','starts'),Carbon\CarbonImmutable::parse($due))->toDateString(),$expected);
+    same(App\StudentDay::nextDate((object)compact('frequency','starts'),CarbonImmutable::parse($due))->toDateString(),$expected);
 }
 echo "PASS month-end and leap-year schedule anchors\n";
+
+// Cairo skipped midnight on April 24. Both calendar dates still count toward a goal.
+foreach([
+    ['2026-04-24','2026-04-25',2,5000,10000],
+    ['2026-04-25','2026-04-24',0,null,null],
+    ['2026-04-24','2026-04-24',1,10000,10000],
+    ['2026-04-24','2026-05-02',9,1112,7778],
+    ['2028-02-28','2028-03-01',3,3334,10000],
+] as [$start,$deadline,$days,$perDay,$perWeek]){
+    $pace=Planning::goalPace(CarbonImmutable::parse($start,'Africa/Cairo'),$deadline,10000);
+    same($pace['days'],$days);
+    same($pace['perDay'],$perDay);
+    same($pace['perWeek'],$perWeek);
+}
+echo "PASS inclusive goal dates, Cairo clock change, overdue status and savings pace\n";

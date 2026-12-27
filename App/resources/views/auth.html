@@ -1,24 +1,24 @@
 <main class="welcome" id="main" tabindex="-1">
 <section class="cover"><a class="brand" href="/"><img src="/assets/mark.svg" alt="">Masrofy</a>
 <div class="promise"><div class="overline">STUDENT BUDGET PLANNER</div>
-<h1>Make your money<br>last the month.</h1>
+<strong class="promise-title">Make your money<br>last the month.</strong>
 <p>Set aside the essentials, save for something big and see what you can spend today.</p></div></section>
-<section class="sign"><div><img class="auth-mark" src="/assets/mark.svg" alt=""><h2>[[welcome]]</h2>
+<section class="sign"><div><h1>[[welcome]]</h1>
 <p class="muted mb-4">[[intro]]</p>
 <template data-include="errors"></template>
 <template data-if="ok"><div class="alert alert-success" role="status">[[ok]]</div></template>
 <form method="post" action="[[action]]" class="stack">
 <template data-if="register"><label>Full name<input data-field="name" name="name" maxlength="60" required autocomplete="name" value="[[name]]"></label></template>
 <label>Email address<input data-field="email" type="email" name="email" required autocomplete="email" placeholder="you@example.com" value="[[email]]"></label>
-<label>Password<input data-field="password" type="password" name="password" required minlength="8" maxlength="72" placeholder="At least 8 characters" autocomplete="[[autocomplete]]"></label>
-<template data-if="register"><label>Confirm password<input data-field="password_confirmation" type="password" name="password_confirmation" required autocomplete="new-password"></label></template>
-<button class="primary">[[title]] <i class="bi bi-arrow-right"></i></button>
+<label>Password<input data-field="password" type="password" name="password" required minlength="8" maxlength="72" autocomplete="[[autocomplete]]"></label>
+<template data-if="register"><p class="hint">At least 8 characters</p><label>Confirm password<input data-field="password_confirmation" type="password" name="password_confirmation" required autocomplete="new-password"></label></template>
+<button class="primary">[[title]] <i class="bi bi-arrow-right" aria-hidden="true"></i></button>
 </form>
 <template data-if="register"><p class="mt-4">Already registered? <a href="/login">Sign in</a></p>
 </template><template data-unless="register">
 <p class="mt-3 text-center"><a href="/forgot-password">Forgot password?</a></p>
 <template data-if="demoEnabled">
-<form method="post" action="/demo" class="demo-action d-grid"><button class="secondary"><i class="bi bi-play-circle"></i> Explore demo account</button></form>
+<form method="post" action="/demo" class="demo-action d-grid"><button class="secondary"><i class="bi bi-play-circle" aria-hidden="true"></i> Explore demo account</button></form>
 </template>
 <p class="mt-4 text-center muted">New to Masrofy? <a href="/register">Create account</a></p>
 </template>

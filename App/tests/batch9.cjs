@@ -63,12 +63,36 @@ assert.deepEqual(sql('SELECT id FROM users'),[]);
   await p.setViewportSize({width:1280,height:880});await p.locator('#insights').scrollIntoViewIfNeeded();await shot('analytics');
   await p.setViewportSize({width:360,height:820});
   await go('/');assert.match(await p.innerText('.notices'),/130 \/ 120 EGP/);
+  assert.match(await p.innerText('.notices'),/Recurring transaction \(3\)/);
   await click('.language');await p.waitForSelector('html[dir=rtl]');
   assert.match(await p.innerText('.notices'),/130 \/ 120 جنيه/);
+  assert.match(await p.innerText('.notices'),/معاملة متكررة \(3\)/);
+  const unread=await p.innerText('.bell span');
+  assert.match(await p.locator('.bell').ariaSnapshot(),/إشعارات/);
+  const description=await p.getAttribute('.bell','aria-describedby');
+  assert(description);
+  const badge=await p.textContent('#'+description);
+  assert(badge.includes(unread) && /غير مقروءة/.test(badge));
   await go('/reports');assert.match(await p.innerText('#insights'),/تقديري/);
   assert.deepEqual(JSON.parse(await p.textContent('#report-data')).daily.at(-1),report.daily.at(-1));
   await click('.language');await p.waitForSelector('html[dir=ltr]');
-  await go('/recurring');await submit('skip');await submit('stop');
+  await go('/recurring');
+  const pendingLink = p.locator('[href*="occurrence="]').first();
+  await pendingLink.click();
+  await p.click('#entry .secondary');
+  assert.equal(p.url(),base+'/recurring');
+  for (const action of ['skip','stop']){
+    const target = tool(action)+' button';
+    const before = await p.locator(target).count();
+    let prompt;
+    p.once('dialog',async d=>{prompt=d.message();await d.dismiss()});
+    await p.locator(target).first().click();
+    assert.match(prompt,action==='skip'?/Skip this entry/:/Stop future entries/);
+    assert.equal(await p.locator(target).count(),before);
+    p.once('dialog',d=>d.accept());
+    await submit(action);
+    assert.equal(await p.locator(target).count(),before-1);
+  }
   sql("INSERT INTO occurrences(schedule_id,due,status) VALUES(1,'2026-11-30','pending')");
   await go('/recurring');assert.match(await p.innerText('main'),/Overdue/);
   await click('a[href*="occurrence"]');assert.equal(await p.inputValue('#date'),'2026-12-22');
@@ -92,6 +116,7 @@ assert.deepEqual(sql('SELECT id FROM users'),[]);
    if(process.env.MASROFY_SCREENSHOTS)console.log(path,(await p.innerText('body')).split('\n').filter(x=>/[a-zA-Z]{2}/.test(x)).join(' | '));
   }
   assert.match(await p.innerText('.rows'),/Food/);
+  assert.equal(await p.locator('.item[data-note="Food"] a').getAttribute('aria-label'),'عدّل Food');
   const arabicCsv=await (await p.request.get(base+'/reports?format=csv&month=2026-12-01')).body();
   assert.deepEqual([...arabicCsv.subarray(0,3)],[0xef,0xbb,0xbf]);
   assert.match(arabicCsv.toString(),/^\uFEFFالتاريخ,التصنيف,الوصف,المبلغ بالجنيه,من الاحتياطي\r\n/);
@@ -102,9 +127,12 @@ assert.deepEqual(sql('SELECT id FROM users'),[]);
   await p.goto(tour+'/index.html');assert.equal(await p.getAttribute('html','dir'),'rtl');
   for(const file of ['index','goals','transactions','plan','reports']){
    await p.goto(tour+'/'+file+'.html');await fits();
+   assert.equal(await p.getAttribute('.language','lang'),'en');
    if(process.env.MASROFY_SCREENSHOTS)console.log(file,(await p.innerText('body')).split('\n').filter(x=>/[a-zA-Z]{2}/.test(x)).join(' | '));
   }
+  assert.deepEqual(await p.locator('.goal .muted').evaluateAll(nodes=>nodes.map(n=>getComputedStyle(n).direction)),['ltr','ltr','ltr','ltr']);
   await click('.language');await p.waitForSelector('html[dir=ltr]');
+  assert.equal(await p.getAttribute('.language','lang'),'ar');
   await go('/');await click('form.account button');await go('/login');await click('[action="/demo"] button');
   await go('/categories');assert.doesNotMatch(await p.innerText('main'),/Lab fees/);
   assert.equal((await post('/tools/rename',{...await form(tool('create-category')),id,name:'Other name'})).status(),404);

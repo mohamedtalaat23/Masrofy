@@ -10,12 +10,12 @@
 <input type="hidden" name="category_version" value="[[categoryVersion]]">
 <input type="hidden" name="id" value="[[id]]"><b translate="no">[[name]]</b><button class="secondary">Restore</button></form>
 </template><template data-unless="retired">
-<form method="post" class="actions" action="/tools/rename">
+<form method="post" class="actions" action="/tools/rename" autocomplete="off">
 <input type="hidden" name="category_version" value="[[categoryVersion]]">
 <input type="hidden" name="id" value="[[id]]">
-<label class="flex-grow-1">Category name<input name="name" value="[[name]]" required maxlength="40"></label>
+<label class="flex-grow-1">Category name<input data-scope="rename-[[id]]" data-field="name" name="name" value="[[renameName]]" required maxlength="40"></label>
 <button class="secondary align-self-end">Rename</button></form>
-<form method="post" class="actions mt-2" action="/tools/retire">
+<form method="post" class="actions mt-2" action="/tools/retire" autocomplete="off">
 <input type="hidden" name="category_version" value="[[categoryVersion]]">
 <input type="hidden" name="id" value="[[id]]">
 <template data-if="linked">
@@ -35,8 +35,8 @@
 <section class="panel">
 <h2>New category</h2>
 <form method="post" action="/tools/create-category" class="stack mt-3">
-<label>Category name<input id="name" name="name" maxlength="40" required></label>
-<label>Type<select id="kind" name="kind"><option value="expense">Expense</option><option value="income">Income</option></select></label>
+<label>Category name<input data-field="name" name="name" maxlength="40" required value="[[draftName]]"></label>
+<label>Type<select data-field="kind" name="kind"><option value="expense">Expense</option><option value="income" data-selected="draftIncome">Income</option></select></label>
 <button class="primary">Add category</button>
 </form>
 </section></div>

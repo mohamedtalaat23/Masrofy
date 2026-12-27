@@ -26,7 +26,11 @@ final class AccountData {
                 return $row;
             });
         $limits=DB::table('category_limits')->whereIn('monthly_plan_id',$planIds)->get();
-        $categoryIds=$entries->pluck('category_id')->merge($limits->pluck('category_id'))->merge($schedules->pluck('category_id'));
+        // Bind each category once so a long transaction history cannot exhaust SQL parameters.
+        $categoryIds=$entries->pluck('category_id')
+            ->merge($limits->pluck('category_id'))
+            ->merge($schedules->pluck('category_id'))
+            ->unique();
         return [
             'format_version'=>1,'exported_at'=>now()->toIso8601String(),'currency'=>'EGP','money_unit'=>'piastre',
             'profile'=>$user->only(['id','name','email','email_verified_at','created_at','updated_at','alert_preferences']),

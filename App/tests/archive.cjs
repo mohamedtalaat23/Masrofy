@@ -63,7 +63,9 @@ assert(/^http:\/\/127\.0\.0\.1:\d+$/.test(base));
     assert.match(await trip.innerText(),/1,600 EGP/);
     assert.equal(await trip.locator('details form').count(),0);
     await shot('archived');
-    await p.request.post(base+'/save',{form:{...correction,amount:'10'},headers:{Referer:p.url()},maxRedirects:0});
+    const rejected=await p.request.post(base+'/save',{form:{...correction,amount:'10'},headers:{Referer:p.url()},maxRedirects:0});
+    assert.equal(rejected.status(),302);
+    assert.equal(rejected.headers().location,base+'/goals?archive=1');
     await p.reload();
     assert.match(await p.innerText('body'),/Restore the archived goal/);
     console.log('PASS archive, report reconciliation, history and edit protection');
@@ -93,7 +95,7 @@ assert(/^http:\/\/127\.0\.0\.1:\d+$/.test(base));
         await go(path);
         assert.equal(await theme.getAttribute('aria-pressed'),'true');
         assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),width+path);
-        assert(await p.evaluate(()=>getComputedStyle(document.body).backgroundColor==='rgb(16, 20, 31)'));
+        assert(await p.evaluate(()=>getComputedStyle(document.body).backgroundColor==='rgb(16, 23, 39)'));
       }
     }
     await go('/');

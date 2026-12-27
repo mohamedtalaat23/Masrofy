@@ -17,7 +17,7 @@ Route::middleware('guest')->group(function(){
         Route::post('/demo',[Account::class,'demo']);
     });
 });
-Route::middleware(['auth','auth.session'])->group(function(){
+Route::middleware(['auth','auth.session','cache.headers:private;no_store'])->group(function(){
     Route::get('/verify-email',[Account::class,'verificationNotice']);
     Route::get('/verify-email/{id}/{hash}',[Account::class,'verify'])->middleware(['signed:relative','throttle:12,1'])->name('verification.verify');
     Route::post('/verify-email/resend',[Account::class,'resend'])->middleware('throttle:3,1,verify');

@@ -2,7 +2,8 @@
 
 import argparse
 import base64
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
+from http.client import HTTPConnection
 import os
 from pathlib import Path
 import shutil
@@ -16,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SUITES = (
     "write-guards", "audit-ui", "audit-replay", "planning-browser", "check", "archive",
     "batch1", "batch2", "batch3", "batch4", "batch5-docs", "batch6", "batch7", "batch8",
-    "batch9", "batch10",
+    "batch9", "batch10", "recovery",
 )
 
 
@@ -26,14 +27,27 @@ def local_address():
         return sock.getsockname()
 
 
+def check_login(url):
+    # Never print the response body, session cookies, or Laravel's private mail log.
+    with closing(HTTPConnection(url.removeprefix("http://"), timeout=15)) as connection:
+        connection.request("GET", "/login")
+        response = connection.getresponse()
+        if response.status != 200:
+            raise RuntimeError(f"GET /login returned HTTP {response.status}. Check PHP and isolated storage.")
+        if b'action="/demo"' not in response.read():
+            raise RuntimeError("GET /login returned HTTP 200 without the demo form. Check DEMO_ENABLED.")
+
+
 @contextmanager
 def server(app, public, env, log):
     host, port = local_address()
     address = f"{host}:{port}"
     url = f"http://{address}"
     env = dict(env, APP_URL=url)
+    # Laravel reads LARAVEL_STORAGE_PATH from $_ENV or $_SERVER. PHP's built-in
+    # server can omit inherited variables from both when variables_order is GPCS.
     with log.open("wb") as output, subprocess.Popen(
-        ["php", "-S", address, "-t", str(public)], cwd=app, env=env,
+        ["php", "-d", "variables_order=EGPCS", "-S", address, "-t", str(public)], cwd=app, env=env,
         stdout=output, stderr=subprocess.STDOUT,
     ) as process:
         try:
@@ -64,9 +78,12 @@ def run(root, suites):
     (app / "bootstrap/cache").mkdir()
     for name in ("artisan", "composer.json", "composer.lock"):
         shutil.copy2(ROOT / "App" / name, app / name)
-    env = dict(os.environ, APP_ENV="local", APP_DEBUG="false", DEMO_ENABLED="true",
-               DB_CONNECTION="sqlite", DB_URL="", SESSION_DRIVER="file", CACHE_STORE="file",
-               LOG_CHANNEL="single", MAIL_MAILER="log", QUEUE_CONNECTION="sync")
+    # An inherited APP_CONFIG_CACHE can override even an explicit test database.
+    settings = ("APP_", "LARAVEL_", "DB_", "SESSION_", "CACHE_", "MAIL_", "LOG_", "VIEW_")
+    env = {key: value for key, value in os.environ.items() if not key.startswith(settings)}
+    env.update(APP_ENV="local", APP_DEBUG="false", DEMO_ENABLED="true",
+               DB_CONNECTION="sqlite", DB_FOREIGN_KEYS="true", SESSION_DRIVER="file",
+               CACHE_STORE="file", LOG_CHANNEL="single", MAIL_MAILER="log", QUEUE_CONNECTION="sync")
     with server(app, ROOT / "docs", env, root / "tour.log") as (tour, _):
         for suite in suites:
             storage = root / suite
@@ -79,12 +96,13 @@ def run(root, suites):
                             LARAVEL_STORAGE_PATH=str(storage),
                             MASROFY_TEST_LOG=str(storage / "logs/laravel.log"))
             print(f"Running {suite}", flush=True)
-            subprocess.run(["php", "artisan", "migrate", "--force", "--quiet"], cwd=app,
+            subprocess.run(["php", "artisan", "migrate", "--database=sqlite", "--quiet"], cwd=app,
                            env=isolated, check=True, timeout=60)
             with server(app, app / "public", isolated, storage / "server.log") as (url, test_env):
+                check_login(url)
                 args = [tour] if suite == "batch5-docs" else [url, tour]
-                subprocess.run(["node", f"tests/{suite}.cjs", *args], cwd=app, env=test_env,
-                               check=True, timeout=240)
+                subprocess.run(["node", "--unhandled-rejections=strict", f"tests/{suite}.cjs", *args],
+                               cwd=app, env=test_env, check=True, timeout=240)
 
 
 if __name__ == "__main__":

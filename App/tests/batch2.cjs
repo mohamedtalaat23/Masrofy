@@ -89,6 +89,20 @@ assert(/^http:\/\/127\.0\.0\.1:\d+$/.test(base));
       const right=await p.locator(selector).evaluateAll(els=>els.map(e=>e.getBoundingClientRect().right));
       assert(right.length>1 && Math.max(...right)-Math.min(...right)<1,selector);
     }
+    async function enlargedText(width,selectors){
+      await size(width);
+      const style=await p.addStyleTag({content:'html {font-size:200%}'});
+      await p.evaluate(()=>document.fonts.ready);
+      for(const selector of selectors){
+        const visible=await p.locator(selector).evaluateAll(els=>els.length>0 && els.every(el=>{
+          const box=el.getBoundingClientRect();
+          return box.left>=-1 && box.right<=innerWidth+1 && el.scrollWidth<=el.clientWidth+1;
+        }));
+        assert(visible,'Clipped '+selector+' at '+width+'px and 200% text');
+      }
+      assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Page overflow at '+width);
+      await style.evaluate(el=>el.remove());
+    }
     async function dialogCycle(){
       for(const key of ['Tab','Shift+Tab']){
         for(let i=0;i<12;i++){
@@ -122,7 +136,18 @@ assert(/^http:\/\/127\.0\.0\.1:\d+$/.test(base));
     await progress();
     await theme(true);
     await progress();
+    for(const colorScheme of ['light','dark']){
+      await theme(colorScheme==='dark');
+      await p.emulateMedia({forcedColors:'active',colorScheme,reducedMotion:'reduce'});
+      assert(await p.locator('nav [aria-current]').evaluate(link=>{
+        const other=document.querySelector('nav a:not([aria-current])');
+        return getComputedStyle(link).color===getComputedStyle(other).color &&
+          getComputedStyle(link,'::after').backgroundColor!==getComputedStyle(link.parentElement).backgroundColor;
+      }),'Forced colors preserve link text and distinguish the active destination in '+colorScheme);
+    }
+    await p.emulateMedia({forcedColors:'none',colorScheme:'light',reducedMotion:'no-preference'});
     await theme(false);
+    await enlargedText(320,['.stat','.stat>div','.stat strong','.item small']);
     for(const width of [360,851,900,950,951,1280,360]) await header(width);
     console.log('PASS skip links, label sizes, header positions and tab order');
 
@@ -164,7 +189,8 @@ assert(/^http:\/\/127\.0\.0\.1:\d+$/.test(base));
     assert.equal(await p.locator('.item:visible').count(),0);
     await p.focus('#filter');
     await tab('#history-kind');
-    await p.focus('#reset-history-filters');
+    assert(await p.isHidden('#reset-history-filters'),'offer a single clear action when no rows match');
+    if (await p.isVisible('#extra-history')) await p.focus('#history-max');
     await tab('#clear-filter');
     await p.keyboard.press('Enter');
     assert(await active('#filter'));
@@ -194,6 +220,10 @@ assert(/^http:\/\/127\.0\.0\.1:\d+$/.test(base));
     await go('/reports');
     await aligned('.line b');
     await aligned('td.text-end');
+    // A one-piastre previous balance can produce a very long percentage.
+    await p.locator('[data-metric=free] [role=cell]:last-child bdi').evaluate(el=>el.textContent='+999999999800%');
+    await enlargedText(1024,['[data-metric]','[data-metric] [role=cell]']);
+    await size(360,520);
     assert.equal(await p.locator('.line.total').count(),2);
     const region=p.getByRole('region',{name:'Expense details'});
     assert(await region.evaluate(e=>e.scrollWidth>e.clientWidth && e.tabIndex===0));
@@ -226,11 +256,11 @@ assert(/^http:\/\/127\.0\.0\.1:\d+$/.test(base));
       await p.fill('#opening',opening);
       await p.fill('#reserve',reserve);
       await p.fill('#label',label);
-      await p.click('form.stack button');
+      await p.click('#monthly-plan .primary');
       if(opening==='299.95'){
         assert.match(await p.innerText('.alert-danger'),/Total shortfall of EGP 0\.05/);
         await p.check('#shortfall');
-        await p.click('form.stack button');
+        await p.click('#monthly-plan .primary');
       }
       await p.waitForSelector('.hero');
     }
@@ -290,7 +320,7 @@ assert(/^http:\/\/127\.0\.0\.1:\d+$/.test(base));
             }
           }
         }
-        for(const el of all('.big,.heroBottom b,.stat strong,.amount,.amount b,.line b,.sub,td.text-end,.goal strong')){
+        for(const el of all('.big,.heroBottom b,.stat strong,.amount,.amount b,.line b,.sub,td.text-end,.goal strong,.big bdi,.heroBottom bdi,.amount bdi,.line bdi')){
           if(!getComputedStyle(el).fontVariantNumeric.includes('tabular-nums')) problems.push('digits '+name(el));
           for(const node of el.childNodes){
             if(node.nodeType!==Node.TEXT_NODE) continue;
@@ -326,6 +356,14 @@ assert(/^http:\/\/127\.0\.0\.1:\d+$/.test(base));
       for(const width of [360,900,1280]){
         for(const path of ['/','/transactions','/goals','/reports','/plan','/entry']) await layout(path,width,dark);
       }
+    }
+    for(const language of ['en','ar']){
+      await p.context().addCookies([{url:base,name:'masrofy_lang',value:language}]);
+      await go('/');
+      assert.equal(await p.getAttribute('html','lang'),language);
+      await enlargedText(320,['.heroBottom b','.daily-values b','.composition li','.stat']);
+      await go('/transactions');
+      for(const width of [320,1024]) await enlargedText(width,['.item .amount','.item .amount a']);
     }
     assert.deepEqual(errors,[]);
     console.log('PASS max EGP, 40/50/120 character strings, alignment and responsive layout in both themes');

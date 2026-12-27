@@ -34,43 +34,6 @@ document.querySelectorAll('[data-open]').forEach(btn => btn.onclick = () => {
   document.getElementById(btn.dataset.open).showModal();
 });
 document.querySelectorAll('[data-close]').forEach(btn => btn.onclick = () => btn.closest('dialog').close());
-document.querySelectorAll('[data-error]').forEach(link => link.onclick = event => {
-  const field = document.getElementById(link.hash.slice(1));
-  if (!field) return;
-  event.preventDefault();
-  const history = field.closest('details');
-  if (history) history.open = true;
-  const dialog = field.closest('dialog');
-  if (dialog && !dialog.open) dialog.showModal();
-  field.focus();
-  field.scrollIntoView({block:'center'});
-});
-if ($('.remove')) $('.remove').onsubmit = () => confirm('Delete this transaction and update the budget?');
-if ($('#kind') && $('#reserve')) {
-  const toggle = () => {
-    const income = $('#kind').selectedOptions[0].dataset.kind === 'income';
-    $('#reserve').hidden = income;
-    if (income) $('#use-reserve').checked = false;
-  };
-  $('#kind').onchange = toggle;
-  toggle();
-}
-// Only the server can request confirmation. A changed transaction needs a new review.
-function clearAcknowledgement(event) {
-  if (!['amount','category','date','reserve'].includes(event.target.name)) return;
-  const ack = event.currentTarget.querySelector('input[name=ack]:enabled');
-  if (ack) {
-    ack.checked = false;
-    ack.disabled = true;
-    event.currentTarget.querySelector('[name=reviewed_shortfall]').disabled = true;
-    ack.closest('label').hidden = true;
-    document.getElementById(ack.getAttribute('aria-describedby')).closest('.alert').hidden = true;
-  }
-}
-document.querySelectorAll('#entry,#calculator').forEach(transaction => {
-  transaction.addEventListener('input',clearAcknowledgement);
-  transaction.addEventListener('change',clearAcknowledgement);
-});
 const transactions = $('#transactions');
 if (transactions) {
   const filter = $('#filter');
@@ -96,7 +59,8 @@ if (transactions) {
   };
   search.oninput = applyFilter;
   filter.onchange = applyFilter;
-  applyFilter();
+  // Back can restore the category after this script first runs.
+  window.addEventListener('pageshow',applyFilter);
   clearSearch.onclick = () => {
     search.value = '';
     applyFilter();
@@ -128,7 +92,7 @@ if (form) {
   const show = () => {
     const result = form.querySelector('.result');
     result.replaceChildren();
-    // Match Laravel's trimmed Budget::MONEY input and BudgetCalculator::piastres.
+    // Match Laravel's trimmed BudgetInput::MONEY input and BudgetCalculator::piastres.
     const raw = form.amount.value;
     const match = /^([0-9]{1,8})(?:\.([0-9]{1,2}))?$/.exec(raw.trim());
     const amount = match ? Number(match[1])*100 + Number((match[2] || '').padEnd(2,'0')) : 0;
@@ -176,21 +140,8 @@ if (form) {
       (event.shiftKey ? last : first).focus();
     }
   });
-  const rejection = form.querySelector('.alert-danger');
-  if (rejection) {
-    $('[data-open="preview"]').focus();
-    dialog.showModal();
-    (rejection.querySelector('[data-error]') || rejection).focus();
-  }
   dialog.addEventListener('close', () => {
-    rejection?.remove();
-    form.querySelector('input[name=ack]')?.closest('label').remove();
-    form.querySelectorAll('[aria-invalid]').forEach(field => {
-      field.removeAttribute('aria-invalid');
-      field.removeAttribute('aria-describedby');
-    });
-    form.amount.value = form.note.value = '';
-    form.category.selectedIndex = 0;
+    form.reset();
     show();
   });
 }

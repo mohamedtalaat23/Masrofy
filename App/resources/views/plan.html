@@ -2,7 +2,7 @@
 <template data-if="hasPlan"> <template data-include="availability"></template> </template>
 <div class="grid2">
 <section class="panel"><h2>[[monthLabel]]</h2>
-<form class="stack mt-4" id="monthly-plan" method="post">
+<form class="stack mt-4" id="monthly-plan" method="post" autocomplete="off">
 <input type="hidden" name="month" value="[[month]]">
 <input type="hidden" name="version" value="[[version]]">
 <template data-if="carry">
@@ -34,13 +34,13 @@
 </template>
 </div>
 </div>
+<button type="button" id="add-slot" aria-describedby="slot-limit" class="secondary"><i class="bi bi-plus-lg" aria-hidden="true"></i>Add another reserve</button>
 <template data-if="shortfall">
 <input type="hidden" name="review" value="[[review]]">
 <label class="check"><input data-field="shortfall" type="checkbox" name="ack" value="1">I understand the shortfall and want to save this plan.</label>
 </template>
 <button class="primary">Save monthly plan</button>
 </form>
-<button type="button" id="add-slot" aria-describedby="slot-limit" class="secondary"><i class="bi bi-plus-lg" aria-hidden="true"></i>Add another reserve</button>
 <template id="slot-template"><template data-each="blankSlot"><template data-include="reserve-slot"></template></template></template>
 </section>
 <section class="panel context"><h2><i class="bi bi-shield-check" aria-hidden="true"></i> How the reserve works</h2>

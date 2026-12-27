@@ -1,21 +1,17 @@
-.language{border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 9px;border-radius:16px;font:700 14px Arial,sans-serif;min-width:44px;min-height:44px}
-.language:hover{color:var(--green)}
-.guest-theme{display:flex;gap:6px;align-items:center}
-@media(max-width:1110px){.top,.account{gap:4px}.top nav a{padding-inline:7px}}
-@media screen and (max-width:430px){.top .brand{font-size:0;gap:0}.account{gap:2px}.language{padding:0 5px}.guest-theme{top:18px}.cover .brand{font-size:18px;gap:5px}}
-[dir=rtl] body{font-family:Tahoma,Arial,sans-serif;text-align:start}
-[dir=rtl] :is(h1,h2,.big,.brand,.eyebrow,.overline){letter-spacing:normal;line-height:1.35}
-[dir=rtl] :is(input[type=email],input[type=number],input[inputmode=decimal],input[type=date]){direction:ltr;text-align:right}
-[dir=rtl] :is(.amount,.line>b,.stat strong,.report-page form.actions){margin-left:0;margin-right:auto;text-align:end}
-[dir=rtl] .guest-theme{right:auto;left:4vw}
-[dir=rtl] .note-search input[type=search]{padding-left:50px;padding-right:12px}
-[dir=rtl] #clear-search{right:auto;left:1px}
+[dir=rtl] body{font-family:Tahoma,Arial,sans-serif;text-align:start;font-weight:400;line-height:1.6}
+[dir=rtl] h1{font-family:Tahoma,Arial,sans-serif;font-weight:700}
+[dir=rtl] :is(h1,h2,h3,.big,.brand,.eyebrow,.stat strong,.heroBottom b){letter-spacing:normal;line-height:1.4}
+[dir=rtl] :is(.muted,.hint,.sub,.item small,nav a,.primary,.secondary,label,.between a,summary){font-size:.875rem}
+[dir=rtl] :is(input[type=number],input[inputmode=decimal]){direction:ltr;text-align:right}
+[dir=rtl] :is(.amount,.big,.trend,.line b,.goal strong){unicode-bidi:isolate}
+[dir=rtl] .result .line b{direction:ltr}
 [dir=rtl] .text-end{text-align:left!important}
-[dir=rtl] :is(.demo,.goal .bi){margin-left:6px;margin-right:0}
-[dir=rtl] :is(.amount,.big,.trend){unicode-bidi:isolate}
 [dir=rtl] :is(th,td):not(.text-end){text-align:start}
-[dir=rtl] .hero{background-position:left bottom,center;background-blend-mode:multiply}
-[dir=rtl] .heroBottom>div+div{padding-inline:14px 0;border-left:0;border-right:1px solid #ffffff55}
-[dir=rtl] .cover{background-position:left bottom,center}
-[dir=rtl] .notice bdi{unicode-bidi:isolate}
-@media(max-width:575px){.recovery .brand{font-size:18px;gap:5px}.recovery .brand img{width:34px}}
+[dir=rtl] .hero:before,[dir=rtl] .bi-arrow-right:before{transform:scaleX(-1)}
+html[lang=en] #expense-scroll [lang=ar],html[lang=ar] #expense-scroll [lang=en]{display:none}
+@media screen and (max-width:599px){
+  [dir=rtl] :is(nav a,.primary,.secondary,.guide .between a,.language){font-size:.8125rem}
+}
+@media screen and (max-width:359px){
+  [dir=rtl] nav a{font-size:.75rem}
+}
