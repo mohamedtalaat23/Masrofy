@@ -48,6 +48,12 @@ The Laravel 12 app uses PHP 8.2.12 or later compatible PHP 8.x, Composer 2 and M
 3. Generate a key once with `php artisan key:generate` on a new installation. Run `php artisan migrate`, then `php artisan serve`. Keep existing installations’ keys and configuration.
 4. Open the local address and choose **Explore demo account**. Each demo writes a fresh fictional account dated 22 December 2026 with ten days left including today.
 
+**Windows startup.** If the server reports `Failed to listen` even though port 8000 is free, run the following command from `App`. This disables automatic reloading, so restart the server after changing `.env`.
+
+```sh
+php artisan serve --host=127.0.0.1 --port=8000 --no-reload
+```
+
 **Three-minute demo.** Nour starts with 1,500 EGP in the monthly balance, 300 EGP reserved and 1,200 EGP available. The starting guide is 120 EGP. In **Goals**, save 200 EGP toward **New laptop** to reach 24%. The daily average drops to 100 EGP. In **Can I afford it?**, enter `1100` to see a 100 EGP reserve shortfall. Cancel, reopen the calculator and record 300 EGP for Books. December now shows 1,300 EGP spent, 200 EGP saved and 700 EGP available. The daily average is 70 EGP. Today’s original guide stays at 120 EGP, so today’s spending is 180 EGP over that guide.
 
 ## Budgeting and reports
