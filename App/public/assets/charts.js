@@ -11,7 +11,7 @@
   const fmt=v=>v==null?'—':amount(v)+tr(' EGP',' جنيه');
   const locale=tr('en-GB','ar-EG-u-nu-latn');
   const monthName=new Intl.DateTimeFormat(locale,{month:'short'});
-  const fullDay=new Intl.DateTimeFormat(locale,{day:'numeric',month:'short',year:'numeric'});
+  const fullDay=new Intl.DateTimeFormat(locale,{day:'2-digit',month:'short',year:'numeric'});
   const income='var(--income)', expenseColor='var(--c3)', savings='var(--c2)';
   function node(parent,tag,cls='',text=''){
     const n=document.createElement(tag);
@@ -111,7 +111,7 @@
       b.classList.add('slice-label');
       b.dataset.icon=icons[labels[id][0]] || 'tag';
       b.dataset.share=percent;
-      b.setAttribute('aria-label',names(id)+' · '+fmt(value)+' · '+share);
+      b.setAttribute('aria-label',text.textContent+' · '+fmt(value));
       b.title=names(id)+' · '+fmt(value);
       b.dataset.value=fmt(value);
       b.onmouseenter=b.onfocus=()=>center.textContent=b.dataset.value;

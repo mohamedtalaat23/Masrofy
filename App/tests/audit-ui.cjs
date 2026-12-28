@@ -5,6 +5,12 @@ const [base, tour] = process.argv.slice(2);
 for (const url of [base,tour]) assert(/^http:\/\/127\.0\.0\.1:\d+$/.test(url));
 
 async function charts(page) {
+  const slices = page.locator('#insights .slice-label');
+  assert(await slices.count() > 0);
+  for (const slice of await slices.all()) {
+    const name = await slice.innerText()+' · '+await slice.getAttribute('data-value');
+    assert(await slice.and(page.getByRole('button',{name,exact:true})).isVisible(),name);
+  }
   const selected = page.locator('#insights [aria-pressed=true]');
   for (const theme of ['light','dark']) {
     if (theme==='dark') await page.click('.theme-toggle');
@@ -52,7 +58,7 @@ async function charts(page) {
   assert.equal(await monthly.locator('.figures[open] [role=row]').count(),4);
   assert(await daily.locator('.figure-grid').isVisible());
   assert.equal(await toggle.getAttribute('aria-expanded'),'true');
-  assert.match(await daily.locator('.plot-point').first().getAttribute('aria-label'),/1 Dec 2026 ≈/);
+  assert.match(await daily.locator('.plot-point').first().getAttribute('aria-label'),/^01 Dec 2026 ≈/);
 
   const tip=monthly.locator('.plot-tip');
   await points.last().focus();
